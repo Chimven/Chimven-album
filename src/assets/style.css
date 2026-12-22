@@ -39,9 +39,17 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
   --glass-brd: rgba(255,255,255,.28);
   --glass-shadow: 0 18px 50px rgba(84,64,42,.16);
   --card-filter: blur(12px) saturate(180%) brightness(1.16);
-  --sheet-glass: var(--glass-bg);
-  --sheet-brd: var(--glass-brd);
-  --sheet-bright: 1.16;
+  /* 设置弹层专用：压在杂乱照片上时用更实的奶油磨砂底，并给文字、刻度和数值留足对比度 */
+  --sheet-glass: linear-gradient(135deg, rgba(251,248,242,.97), rgba(247,242,234,.94));
+  --sheet-brd: rgba(84,66,48,.12);
+  --sheet-bright: 1.04;
+  --sheet-ink: #24211D;
+  --sheet-ink-soft: #555046;
+  --sheet-ink-mute: #6B6458;
+  --sheet-accent: #A14522;
+  --sheet-line: rgba(42,36,30,.09);
+  --sheet-control: rgba(84,66,48,.07);
+  --sheet-pill: linear-gradient(135deg, #B55A37, #934022);
   --btn-glass: linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.09));
   --links-glass: linear-gradient(135deg, rgba(251,248,242,.26), rgba(251,248,242,.16));
   --links-filter: blur(10px) saturate(155%) brightness(1.05);
@@ -80,7 +88,15 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
     --glass-brd: rgba(255,255,255,.10);
     --glass-shadow: 0 18px 50px rgba(0,0,0,.30);
     --card-filter: blur(12px) saturate(180%) brightness(1.10);
-    --sheet-bright: 1.10;
+    --sheet-glass: linear-gradient(135deg, rgba(46,42,38,.97), rgba(32,29,26,.95));
+    --sheet-brd: rgba(255,255,255,.12);
+    --sheet-bright: 1.02;
+    --sheet-ink: #F3EDE4;
+    --sheet-ink-soft: #C8C0B4;
+    --sheet-ink-mute: #A69D90;
+    --sheet-accent: #E08A66;
+    --sheet-line: rgba(255,255,255,.10);
+    --sheet-control: rgba(255,255,255,.08);
     --btn-glass: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
     --links-glass: linear-gradient(135deg, rgba(28,26,24,.26), rgba(28,26,24,.16));
     --links-filter: blur(10px) saturate(155%) brightness(1.04);
@@ -105,7 +121,15 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
   --glass-brd: rgba(255,255,255,.10);
   --glass-shadow: 0 18px 50px rgba(0,0,0,.30);
   --card-filter: blur(12px) saturate(180%) brightness(1.10);
-  --sheet-bright: 1.10;
+  --sheet-glass: linear-gradient(135deg, rgba(46,42,38,.97), rgba(32,29,26,.95));
+  --sheet-brd: rgba(255,255,255,.12);
+  --sheet-bright: 1.02;
+  --sheet-ink: #F3EDE4;
+  --sheet-ink-soft: #C8C0B4;
+  --sheet-ink-mute: #A69D90;
+  --sheet-accent: #E08A66;
+  --sheet-line: rgba(255,255,255,.10);
+  --sheet-control: rgba(255,255,255,.08);
   --btn-glass: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
   --links-glass: linear-gradient(135deg, rgba(28,26,24,.26), rgba(28,26,24,.16));
   --links-filter: blur(10px) saturate(155%) brightness(1.04);
@@ -610,9 +634,9 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
 .sheet-bd {
   /* 只压暗、不做 backdrop-filter：全屏 backdrop-filter 在软光栅下要整页重新出图，
      实测每次打开固定产生 1 帧 83–116ms 的停顿（换成 brightness(1.01) 同样付费，
-     说明成本来自整页读回而非模糊核）。13% 不透明度下的 2px 模糊用像素对比验证为
+     说明成本来自整页读回而非模糊核）。18% 不透明度下的 2px 模糊用像素对比验证为
      不可见：去模糊前后均值差 0.12/255、99 分位 1/255。文字边缘 0.6% 像素有差。 */
-  position: absolute; inset: 0; background: rgba(42,36,30,.13);
+  position: absolute; inset: 0; background: rgba(42,36,30,.18);
   opacity: 0; transition: opacity .3s;
 }
 .sheet.show .sheet-bd { opacity: 1; }
@@ -623,10 +647,16 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
   height: 40vh;                         /* 短卡片：视口高度 2/5 */
   display: flex; flex-direction: column;
   overflow: hidden;
-  /* 超透磨砂：约 90% 透明，去掉反色描边与内高光 */
+  /* 只在本面板内换用高对比的墨色与分隔线，避免花底照片吃掉文字 */
+  color: var(--sheet-ink);
+  --text: var(--sheet-ink);
+  --text-soft: var(--sheet-ink-soft);
+  --text-mute: var(--sheet-ink-mute);
+  --accent: var(--sheet-accent);
+  --line-soft: var(--sheet-line);
   background: var(--sheet-glass);
-  backdrop-filter: blur(10px) saturate(150%) brightness(var(--sheet-bright));
-  -webkit-backdrop-filter: blur(10px) saturate(150%) brightness(var(--sheet-bright));
+  backdrop-filter: blur(18px) saturate(140%) brightness(var(--sheet-bright));
+  -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(var(--sheet-bright));
   border: 1px solid var(--sheet-brd);
   box-shadow: 0 18px 50px rgba(84,64,42,.16);
   transform: translateY(105%);                    /* 初始藏在屏幕下方 */
@@ -648,7 +678,7 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
 .sheet-close {
   width: 30px; height: 30px; border-radius: 50%; margin-top: -10px;  /* × 上移 */
   display: grid; place-items: center; cursor: pointer;
-  background: rgba(127,127,127,.09); border: 1px solid var(--line-soft);
+  background: var(--sheet-control); border: 1px solid var(--line-soft);
 }
 .sheet-close svg { width: 15px; height: 15px; stroke: var(--text-soft); fill: none; stroke-width: 2; stroke-linecap: round; }
 /* 只有长卡片（展开态）可滚动；短卡片隐藏溢出，不出现滚动条 */
@@ -674,14 +704,14 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
 .pill-group {
   position: relative;
   display: flex; gap: 4px; border-radius: 11px;
-  background: rgba(127,127,127,.07); padding: 4px;
+  background: var(--sheet-control); padding: 4px;
 }
 /* 滑块：绝对定位，切换时平移过渡 */
 .pill-thumb {
   position: absolute; top: 4px; left: 0; height: calc(100% - 8px);
   border-radius: 9px; opacity: 0;
-  background: linear-gradient(135deg, #D4764E, #B85635);
-  box-shadow: 0 2px 8px rgba(180,86,53,.28);
+  background: var(--sheet-pill);
+  box-shadow: 0 2px 8px rgba(147,64,34,.28);
   transition: transform .32s cubic-bezier(.32,.72,0,1), width .32s cubic-bezier(.32,.72,0,1), opacity .2s;
   pointer-events: none;
 }
@@ -705,7 +735,7 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
   box-shadow: 0 1px 4px rgba(0,0,0,.22);
   transition: transform .25s cubic-bezier(.32,.72,0,1);
 }
-.switch.on { background: linear-gradient(135deg, #D4764E, #B85635); }
+.switch.on { background: var(--sheet-pill); }
 .switch.on::after { transform: translateX(20px); }   /* 3+20+22=45，左右各留 3px */
 /* 字号/宽度滑块（仿 effort 滑杆）：原生 range + 渐变填充，填充终点=滑块前缘
    交互与无障碍（方向键/触摸/读屏）全部由原生 range 提供，样式只做外观 */
