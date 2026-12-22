@@ -1,0 +1,110 @@
+{
+  "site": {
+    "title": "Chimven 的相簿",
+    "subtitle": "",
+    "author": "Chimven",
+    "avatar": "assets/avatar.jpg",
+    "tagline": "",
+    "links": [
+      {
+        "label": "Chimven的博客",
+        "url": "https://chimven.github.io/"
+      }
+    ]
+  },
+  "albums": [
+    {
+      "slug": "campus",
+      "title": "校园",
+      "date": "2026-12-20",
+      "takenAt": "2026-12-20T16:50:18+08:00",
+      "cover": "assets/covers/campus.webp",
+      "desc": "",
+      "photos": [
+        {
+          "src": "assets/photos/campus/IMG_1017.HEIC",
+          "original": "assets/photos/campus/IMG_1017.HEIC",
+          "caption": "",
+          "date": "2026-12-20",
+          "takenAt": "2026-12-20T16:50:18+08:00"
+        },
+        {
+          "src": "assets/photos/campus/IMG_0662.HEIC",
+          "original": "assets/photos/campus/IMG_0662.HEIC",
+          "caption": "",
+          "date": "2026-11-24",
+          "takenAt": "2026-11-24T17:13:14+08:00"
+        },
+        {
+          "src": "assets/photos/campus/IMG_0450.HEIC",
+          "original": "assets/photos/campus/IMG_0450.HEIC",
+          "caption": "",
+          "date": "2026-11-01",
+          "takenAt": "2026-11-01T19:17:03+08:00"
+        }
+      ]
+    },
+    {
+      "slug": "maojiadang",
+      "title": "茅家埠",
+      "date": "2026-10-28",
+      "takenAt": "2026-10-28T15:42:06+08:00",
+      "cover": "assets/covers/maojiadang.webp",
+      "desc": "",
+      "photos": [
+        {
+          "src": "assets/photos/maojiadang/IMG_0353.heic",
+          "original": "assets/photos/maojiadang/IMG_0353.heic",
+          "caption": "",
+          "date": "2026-10-28",
+          "takenAt": "2026-10-28T15:42:06+08:00"
+        },
+        {
+          "src": "assets/photos/maojiadang/IMG_0347.HEIC",
+          "original": "assets/photos/maojiadang/IMG_0347.HEIC",
+          "caption": "",
+          "date": "2026-10-28",
+          "takenAt": "2026-10-28T15:37:54+08:00"
+        },
+        {
+          "src": "assets/photos/maojiadang/IMG_0327.HEIC",
+          "original": "assets/photos/maojiadang/IMG_0327.HEIC",
+          "caption": "",
+          "date": "2026-10-28",
+          "takenAt": "2026-10-28T15:16:33+08:00"
+        },
+        {
+          "src": "assets/photos/maojiadang/IMG_0316.HEIC",
+          "original": "assets/photos/maojiadang/IMG_0316.HEIC",
+          "caption": "",
+          "date": "2026-10-28",
+          "takenAt": "2026-10-28T15:03:01+08:00"
+        }
+      ]
+    },
+    {
+      "slug": "suzhou-home",
+      "title": "苏州_HOME",
+      "date": "2026-10-05",
+      "takenAt": "2026-10-05T17:43:21+08:00",
+      "cover": "assets/covers/suzhou-home.webp",
+      "desc": "",
+      "photos": [
+        {
+          "src": "assets/photos/suzhou-home/IMG_0024.HEIC",
+          "original": "assets/photos/suzhou-home/IMG_0024.HEIC",
+          "caption": "",
+          "date": "2026-10-05",
+          "takenAt": "2026-10-05T17:43:21+08:00"
+        },
+        {
+          "src": "assets/photos/suzhou-home/IMG_0016.HEIC",
+          "original": "assets/photos/suzhou-home/IMG_0016.HEIC",
+          "caption": "",
+          "date": "2026-10-05",
+          "takenAt": "2026-10-05T15:14:48+08:00"
+        }
+      ]
+    }
+  ]
+}

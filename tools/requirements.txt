@@ -1,0 +1,5 @@
+# 相簿媒体编译器所需的 Python 依赖（用于 node tools/build.mjs 的构建期转码）
+# 安装：python -m pip install -r tools/requirements.txt
+Pillow>=10.0
+pillow-heif>=0.18
+PyMuPDF>=1.24

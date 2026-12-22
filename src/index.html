@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chimven 的相簿</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script>(function(){try{var t=localStorage.getItem("album-theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("album-motion")==="0")document.documentElement.classList.add("motion-off");if(/firefox/i.test(navigator.userAgent))document.documentElement.classList.add("ff")}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="home" class="view-cover booting">
+  <header class="title-x"><img class="site-avatar" id="siteAvatar" width="256" height="256" alt="" hidden><span class="site-title" id="siteTitle"><span class="site-title-main">Chimven</span> <span class="site-title-sub">的相簿</span></span></header>
+  <div class="page-scroll" id="pageScroll">
+    <main>
+      <section class="feed" id="feed" aria-label="照片时间线"></section>
+    </main>
+  </div>
+<script id="album-data" type="application/json">__ALBUM_DATA__</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

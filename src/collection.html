@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>集合 · Chimven 的相簿</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script>(function(){try{var t=localStorage.getItem("album-theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("album-motion")==="0")document.documentElement.classList.add("motion-off");if(/firefox/i.test(navigator.userAgent))document.documentElement.classList.add("ff")}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="collection" class="booting">
+  <div class="page-scroll" id="pageScroll">
+    <main>
+      <div class="wrap">
+        <header class="col-head" id="colHead"></header>
+        <section class="col-sec">
+          <h2 class="col-sec-h">照片</h2>
+          <div id="colGroups"></div>
+        </section>
+        <section class="col-sec">
+          <h2 class="col-sec-h">专辑</h2>
+          <div id="colAlbums"></div>
+        </section>
+        <a class="blog-card liquid" id="blogCard" href="https://chimven.github.io/" target="_blank" rel="noopener">
+          <span class="blog-card-x"><b>前往Chimven的博客</b><span class="d">chimven.github.io ↗</span></span>
+          <span class="arr">→</span>
+        </a>
+      </div>
+    </main>
+  </div>
+<script id="album-data" type="application/json">__ALBUM_DATA__</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

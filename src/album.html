@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>相册 · Chimven 的相簿</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script>(function(){try{var t=localStorage.getItem("album-theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("album-motion")==="0")document.documentElement.classList.add("motion-off");if(/firefox/i.test(navigator.userAgent))document.documentElement.classList.add("ff")}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="album" class="booting">
+  <header class="album-bar">
+    <a href="index.html" aria-label="返回首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="album-bar-text">
+      <div class="album-bar-title" id="barTitle"></div>
+      <div class="album-bar-date" id="barDate"></div>
+    </div>
+  </header>
+  <div class="page-scroll" id="pageScroll">
+    <main>
+      <div class="wrap">
+        <header class="album-head" id="albumHead"></header>
+        <section class="photo-grid" id="photoGrid" aria-label="照片"></section>
+      </div>
+    </main>
+  </div>
+<script id="album-data" type="application/json">__ALBUM_DATA__</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
