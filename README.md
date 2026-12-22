@@ -91,19 +91,19 @@ node tools/build.mjs                              # src → 根目录
 
 ## 发布到 GitHub Pages
 
-线上地址（仓库名 `album`）：<https://chimven.github.io/album/>
+线上地址（仓库名 `Chimven-album`）：<https://chimven.github.io/Chimven-album/>
 
 首次发布：
 
-1. 在 GitHub 创建公开空仓库 `Chimven/album`（不要勾选添加 README、.gitignore 或 License）。
+1. 在 GitHub 创建公开空仓库 `Chimven/Chimven-album`（不要勾选添加 README、.gitignore 或 License）。
 2. 在本目录添加远程并推送 `main`：
 
    ```powershell
-   git remote add origin https://github.com/Chimven/album.git
+   git remote add origin https://github.com/Chimven/Chimven-album.git
    git push -u origin main
    ```
 
 3. 打开仓库的 **Settings → Pages → Build and deployment**：Source 选 **Deploy from a branch**，Branch 选 **main**，目录选 **/(root)**，点 **Save**。
-4. 等 Pages 构建完成（约 1–3 分钟）后访问 <https://chimven.github.io/album/>。
+4. 等 Pages 构建完成（约 1–3 分钟）后访问 <https://chimven.github.io/Chimven-album/>。
 
 之后每次更新：运行 `node tools/build.mjs` 重新构建，再 `git add -A`、`git commit`、`git push`，Pages 会自动部署最新提交。站点按项目子路径使用相对资源，不需要改任何根路径；不要手改根目录构建产物。公开仓库会包含原片与 `src/` 源文件，提交前请确认这些照片可以公开。
