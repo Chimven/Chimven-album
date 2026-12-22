@@ -30,7 +30,7 @@ album/
   - `cover` 封面图（可空）｜`desc` 相册页导语（可空）
   - `photos[]` `{src, caption, date, takenAt, original}`；照片文件放 `src/assets/photos/<slug>/`，`src` 与 `original` 都写相对 `src/` 的原片路径，caption 留空则不显示额外文字
   - 实况照片不需要额外字段：与照片同名的 MOV/MP4、Android 内嵌 Motion Photo 或 `.livp` 包会被编译器自动识别并附加实况信息（编译清单里的 `live.video` / `live.poster`）
-  - `full` 是构建时自动写入的高清灯箱地址，不要手写；网格用 `src` 的轻量预览，灯箱用 `full`，`original` 是原片下载入口
+  - `thumb` 是构建时自动写入的 640 px 网格缩略图，首页/集合/抽屉/相册瀑布流优先用它；`full` 是构建时自动写入的高清灯箱地址，不要手写。灯箱用 `full || src`，`original` 是原片下载入口（三者均由构建生成，不要手写）
 
 ### 从「照片专辑」导入新批次
 
@@ -63,7 +63,7 @@ node tools/build.mjs                              # src → 根目录
 ### 内置媒体编译器
 
 - **原生直用**：JPEG / JPG、PNG、GIF、WebP、AVIF、SVG、APNG。
-- **构建期转 WebP**：TIFF / TIF、BMP、JFIF、HEIC / HEIF（含 HEICS / HEIFS / HIF）；保留 EXIF 方向与透明通道。网格预览的长边上限 2400 px；原图更大时另存同目录 `<stem>-full.webp` 全尺寸高清档（quality 95）供灯箱使用，避免把 4000 px 以上的原片压到 2400 px。
+- **构建期转 WebP**：TIFF / TIF、BMP、JFIF、HEIC / HEIF（含 HEICS / HEIFS / HIF）；保留 EXIF 方向与透明通道。2400 px 预览写入 `src`，另为光栅静态照片（编译图，以及原生 JPG / PNG / WebP / AVIF；GIF / SVG / APNG 除外）生成 640 px 的 `<stem>-thumb.webp` 写入 `thumb`，首页/集合/抽屉/瀑布流只拉小图。原图更大时另存同目录 `<stem>-full.webp` 全尺寸高清档（quality 95）供灯箱使用，避免把 4000 px 以上的原片压到 2400 px。
 - **矢量与文档渲染首张为 WebP**：AI、EPS / EPSF、PDF。PDF 兼容的 AI 由 PyMuPDF 渲染，旧版 PostScript AI 与 EPS 由 Ghostscript 渲染。
 - **实况照片**：Apple 同名成对照片（HEIC / JPG / PNG）+ MOV / MP4 / M4V；Android 内嵌在 JPEG / HEIC 里的 Motion Photo；Apple `.livp` 实况包（ZIP 内的静态图 + 视频）。提取的视频会转成浏览器直接播放的 H.264/AAC MP4（源有音轨则保留），灯箱用静态海报展示，并出现「实况照片」按钮；非实况照片不显示该按钮。
 - `.livp` 只有静态图（ZIP 中没有视频或根本不是 ZIP 包）时也会按普通图片显示。素材须位于 `src/` 内，引用路径写相对 `src/` 的路径。
@@ -78,11 +78,11 @@ node tools/build.mjs                              # src → 根目录
 - **首页**：封面态（标题居中 + 光晕问候语轮换；滚轮下滑 / 上滑手势进入列表）↔ 列表态（全站照片按拍摄时刻新→旧排序的满屏平铺网格，点击打开灯箱）
 - **集合页**：年 → 月两级折叠缩略图（默认全部折叠，点击逐级展开；从抽屉月份缩略图跳转时仅展开对应年、月；一行 6 / 4 / 3 格）· 专辑目录（封面 + 名称）· 底部「前往博客」卡片
 - **相册页**：磨砂顶栏（返回 + 标题/日期）· 相册头 · 瀑布流（桌面 3 列 / 窄屏 2 列）· 灯箱（左右翻页 · 键盘 ←/→/Esc · 触摸滑动 · 计数图注 · 全尺寸高清载入 · 下载原片 · 有配对视频时显示实况照片开关）
-- **基建**：数据内联 + fetch 三次重试兜底 · 骨架屏 · 亮/暗双主题 · prefers-reduced-motion 与手动动效开关降级 · 无关于页
+- **基建**：数据内联 + fetch 三次重试兜底 · 图片加载失败自动退避重试（最多 4 次，灯箱换图时重置）· 骨架屏 · 亮/暗双主题 · prefers-reduced-motion 与手动动效开关降级 · 无关于页
 
 ## 待安排板块（下一步填充）
 
-1. 为网格单独生成小尺寸缩略图（目前复用 2400 px 预览）；未指定 `COVER_FILES` 的相册自动选封面规则
+1. 未指定 `COVER_FILES` 的相册自动选封面规则
 2. 相册页顶栏滚动停靠动画（下滑隐藏 / 上滑浮出）
 3. 设置面板 detent 拖拽手势（短卡 ↔ 长卡；目前只有滚轮/触摸上滑）
 4. 灯箱增强：双指缩放、长按保存、邻图预加载

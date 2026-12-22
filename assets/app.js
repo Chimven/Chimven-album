@@ -420,7 +420,7 @@
       this.i = (n + this.photos.length) % this.photos.length;
       const p = this.photos[this.i] || {};
       this.cur = p;
-      if (p.src) { this.img.style.display = ""; this.img.src = p.full || p.src; this.img.alt = p.caption || ""; }
+      if (p.src) { this.img.style.display = ""; this.img.dataset.retry = ""; delete this.img.dataset.retryBase; this.img.src = p.full || p.src; this.img.alt = p.caption || ""; }
       else { this.img.style.display = "none"; this.img.removeAttribute("src"); }
       const hasLive = Boolean(p.live && p.live.video);
       this.liveBtn.hidden = !hasLive;
@@ -507,7 +507,7 @@
               '<div class="grp-body"><div class="grp-inner"><div class="drawer-months">' +
               list.map((p) => {
                 const label = (y === "未分类" ? "" : y + " 年 ") + monthText;
-                const img = p.src ? '<img src="' + esc(p.src) + '" alt="" loading="lazy">' : "";
+                const img = p.src ? '<img src="' + esc(p.thumb || p.src) + '" alt="" loading="lazy">' : "";
                 return targetable
                   ? '<a class="drawer-month" href="collection.html#month-' + y + '-' + mo + '" aria-label="前往集合 · ' + esc(label) + '">' + img + "</a>"
                   : '<span class="drawer-month">' + img + "</span>";
@@ -562,7 +562,7 @@
       photos.forEach((p) => {
         if (!p || !p.src) return;
         list.push({
-          src: p.src, full: p.full || p.src, original: p.original || "", live: p.live || null,
+          src: p.src, thumb: p.thumb || p.src, full: p.full || p.src, original: p.original || "", live: p.live || null,
           caption: p.caption || "", takenAt: p.takenAt || "",
           date: p.date || a.date || "",
           albumTitle: a.title || "", albumSlug: a.slug || ""
@@ -574,6 +574,31 @@
     return list;
   }
 
+
+  /* ---------- 图片加载失败：换一个带 cache-buster 的 URL 退避重试，避免一次网络抖动留下破图 ---------- */
+  function initImageRetry() {
+    const MAX_TRIES = 4;
+    const RETRY_SEL = "#feed img, #photoGrid img, .month-thumbs img, .drawer-month img, .alb-cover, #siteAvatar, .lb-img";
+    document.addEventListener("error", (ev) => {
+      const img = ev.target;
+      if (!(img instanceof HTMLImageElement) || !img.matches(RETRY_SEL)) return;
+      const n = Number(img.dataset.retry || 0);
+      if (n >= MAX_TRIES) return;
+      let base = img.dataset.retryBase;
+      if (!base) {
+        base = img.currentSrc || img.src;
+        img.dataset.retryBase = base;
+      }
+      let url;
+      try { url = new URL(base, location.href); } catch (e) { return; }
+      if (url.protocol !== "http:" && url.protocol !== "https:") return;
+      img.dataset.retry = String(n + 1);
+      setTimeout(() => {
+        url.searchParams.set("retry", (n + 1) + "-" + Date.now());
+        img.src = url.href;
+      }, 300 * Math.pow(2, n));
+    }, true);
+  }
 
   /* ---------- 首页：封面标题/头像 + 照片时间线（类手机相册满屏平铺） ---------- */
   /* 封面标题：拉丁大字与中文小字分两级字号，中间保留一个普通空格。数据仍走 esc，不信任用户标题里的 HTML。 */
@@ -607,7 +632,7 @@
       return;
     }
     feed.innerHTML = photos.map((p, gi) =>
-      '<button class="cell" data-i="' + gi + '" aria-label="查看照片" title="' + esc(p.date || "") + '"><img src="' + esc(p.src) + '" alt="' + esc(p.caption || "") + '" loading="lazy"></button>'
+      '<button class="cell" data-i="' + gi + '" aria-label="查看照片" title="' + esc(p.date || "") + '"><img src="' + esc(p.thumb || p.src) + '" alt="' + esc(p.caption || "") + '" loading="lazy"></button>'
     ).join("");
     initGridLightbox("#feed", () => state.homePhotos);
   }
@@ -750,7 +775,7 @@
     }
     grid.innerHTML = album.photos.map((p, i) =>
       '<figure class="ph-card" data-i="' + i + '" tabindex="0" role="button" aria-label="查看第 ' + (i + 1) + ' 张">' +
-      (p && p.src ? '<img src="' + esc(p.src) + '" alt="' + esc(p.caption || "") + '" loading="lazy">' : "") +
+      (p && p.src ? '<img src="' + esc(p.thumb || p.src) + '" alt="' + esc(p.caption || "") + '" loading="lazy">' : "") +
       "</figure>"
     ).join("");
     initGridLightbox("#photoGrid", () => album.photos || []);
@@ -801,7 +826,7 @@
               '<div class="grp-body"><div class="grp-inner"><div class="month-thumbs">' +
               idxs.map((gi, mi) => {
                 const p = photos[gi];
-                return '<button class="cell" data-mi="' + mi + '" data-gi="' + gi + '" aria-label="查看照片"><img src="' + esc(p.src) + '" alt="' + esc(p.caption || "") + '" loading="lazy"></button>';
+                return '<button class="cell" data-mi="' + mi + '" data-gi="' + gi + '" aria-label="查看照片"><img src="' + esc(p.thumb || p.src) + '" alt="' + esc(p.caption || "") + '" loading="lazy"></button>';
               }).join("") +
               "</div></div></div></div>";
           }).join("") +
@@ -861,6 +886,7 @@
 
   /* ---------- 启动：booting → 双 rAF → booted（淡入），随后 veil 揭开 ---------- */
   async function boot() {
+    initImageRetry();
     buildChrome();
     initTransitions();
     loadFeedSettings();

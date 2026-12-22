@@ -23,7 +23,9 @@ from pathlib import Path
 
 VERSION = 1
 PREVIEW_MAX = 2400             # 衍生长边上限（px）
+THUMB_MAX = 640                # 首页/集合/抽屉/相册瀑布流网格的小缩略图长边上限
 WEBP_QUALITY = 88
+THUMB_WEBP_QUALITY = 78
 FULL_WEBP_QUALITY = 95        # 灯箱按需加载的全尺寸高清档
 VIDEO_MAX_WIDTH = 1920
 
@@ -32,6 +34,7 @@ RASTER_EXTS = {".tif", ".tiff", ".bmp", ".jfif"} | HEIF_EXTS
 DOC_EXTS = {".ai", ".eps", ".epsf", ".pdf"}
 LIVE_PACKAGE_EXTS = {".livp"}
 NATIVE_BROWSER_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".svg", ".apng"}
+THUMBABLE_NATIVE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".avif"}  # 静态原生图才另存网格小图；GIF/SVG/APNG 不转
 COMPANION_VIDEO_EXTS = (".mov", ".mp4", ".m4v")
 HEIF_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"heim", b"heis", b"hevm", b"hevs"}
 VIDEO_EXTS = {".mov", ".mp4", ".m4v"}
@@ -154,13 +157,21 @@ def _as_web_mode(im):
     return im.convert("RGB")
 
 
-def _fit_preview(im):
+def _fit_max(im, max_side: int):
     w, h = _image_size(im)
-    if max(w, h) <= PREVIEW_MAX:
+    if max(w, h) <= max_side:
         return im
-    scale = PREVIEW_MAX / max(w, h)
+    scale = max_side / max(w, h)
     size = (max(1, round(w * scale)), max(1, round(h * scale)))
     return im.resize(size, Image.Resampling.LANCZOS)
+
+
+def _fit_preview(im):
+    return _fit_max(im, PREVIEW_MAX)
+
+
+def _fit_thumb(im):
+    return _fit_max(im, THUMB_MAX)
 
 
 def _save_webp(im, dst: Path, *, quality: int = WEBP_QUALITY) -> tuple[int, int]:
@@ -401,6 +412,19 @@ class MediaCompiler:
             raise MediaCompileError(f"图片损坏或不是有效的 {ext} 文件：{ref}（{exc}）") from exc
         result = self._base_result(src=ref, kind="native", source_format=ext.lstrip("."))
         out_dir = self.asset_dir(ref, path)
+        if ext in THUMBABLE_NATIVE_EXTS:
+            try:
+                with Image.open(path) as raw:
+                    if not getattr(raw, "is_animated", False):
+                        display = _as_web_mode(ImageOps.exif_transpose(raw))
+                        w, h = _image_size(display)
+                        result["width"], result["height"] = w, h
+                        if max(w, h) > THUMB_MAX:
+                            thumb_dst = out_dir / f"{_safe_stem(path)}-thumb.webp"
+                            _save_webp(_fit_thumb(display), thumb_dst, quality=THUMB_WEBP_QUALITY)
+                            result["thumb"] = self.url(thumb_dst)
+            except Exception as exc:
+                raise MediaCompileError(f"无法生成原生图片缩略图：{ref}（{exc}）") from exc
         live = self._maybe_make_live(path, out_dir, ext.lstrip("."))
         if live:
             live["poster"] = ref
@@ -425,7 +449,13 @@ class MediaCompiler:
         except Exception as exc:
             raise MediaCompileError(f"无法解码 {ext} 图片：{ref}（{exc}）") from exc
         result = self._base_result(src=self.url(dst), kind="compiled-raster", source_format=ext.lstrip("."), width=w, height=h, pages=pages)
-        # 网格仍用最长边 2400 的轻量版本；打开灯箱时由前端改取高清档。
+        # 网格单用最长边 640 的小缩略图；src 是 2400 预览，打开灯箱时由前端改取高清档。
+        if max(w, h) <= THUMB_MAX:
+            result["thumb"] = result["src"]
+        else:
+            thumb_dst = out_dir / f"{_safe_stem(path)}-thumb.webp"
+            _save_webp(_fit_thumb(display), thumb_dst, quality=THUMB_WEBP_QUALITY)
+            result["thumb"] = self.url(thumb_dst)
         # 原片没有被改写，下载入口还会提供 src 里原封不动的原图。
         if (full_w, full_h) == (w, h):
             result["full"] = result["src"]

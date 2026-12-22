@@ -75,6 +75,7 @@ for (const album of data.albums || []) {
     if (info.width) photo.width = info.width;
     if (info.height) photo.height = info.height;
     if (info.full) photo.full = info.full;
+    if (info.thumb) photo.thumb = info.thumb;
     if (info.sourceFormat) photo.sourceFormat = info.sourceFormat;
     if (info.live) photo.live = info.live;
   }

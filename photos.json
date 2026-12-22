@@ -31,6 +31,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/IMG_1017-f768624274/IMG_1017-full.webp",
+          "thumb": "assets/compiled/IMG_1017-f768624274/IMG_1017-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -43,6 +44,7 @@
           "width": 1800,
           "height": 2400,
           "full": "assets/compiled/IMG_0662-ff424c40a1/IMG_0662-full.webp",
+          "thumb": "assets/compiled/IMG_0662-ff424c40a1/IMG_0662-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -55,6 +57,7 @@
           "width": 1800,
           "height": 2400,
           "full": "assets/compiled/IMG_0450-8ddc0eca44/IMG_0450-full.webp",
+          "thumb": "assets/compiled/IMG_0450-8ddc0eca44/IMG_0450-thumb.webp",
           "sourceFormat": "heic"
         }
       ]
@@ -77,6 +80,7 @@
           "width": 2400,
           "height": 1350,
           "full": "assets/compiled/IMG_0353-75dcdfb5f7/IMG_0353-full.webp",
+          "thumb": "assets/compiled/IMG_0353-75dcdfb5f7/IMG_0353-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -89,6 +93,7 @@
           "width": 1800,
           "height": 2400,
           "full": "assets/compiled/IMG_0347-9febe0c442/IMG_0347-full.webp",
+          "thumb": "assets/compiled/IMG_0347-9febe0c442/IMG_0347-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -101,6 +106,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/IMG_0327-3ade35c435/IMG_0327-full.webp",
+          "thumb": "assets/compiled/IMG_0327-3ade35c435/IMG_0327-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -113,6 +119,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/IMG_0316-0b3d252205/IMG_0316-full.webp",
+          "thumb": "assets/compiled/IMG_0316-0b3d252205/IMG_0316-thumb.webp",
           "sourceFormat": "heic"
         }
       ]
@@ -135,6 +142,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/IMG_0024-0a71e4d7a6/IMG_0024-full.webp",
+          "thumb": "assets/compiled/IMG_0024-0a71e4d7a6/IMG_0024-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -147,6 +155,7 @@
           "width": 1800,
           "height": 2400,
           "full": "assets/compiled/IMG_0016-9c84b3e322/IMG_0016-full.webp",
+          "thumb": "assets/compiled/IMG_0016-9c84b3e322/IMG_0016-thumb.webp",
           "sourceFormat": "heic"
         }
       ]
@@ -166,6 +175,9 @@
           "date": "2026-05-31",
           "takenAt": "2026-05-31T17:47:41+08:00",
           "originalSrc": "assets/photos/from-zczzzzz/IMG_8065.JPG",
+          "width": 4032,
+          "height": 3024,
+          "thumb": "assets/compiled/IMG_8065-e9540c174d/IMG_8065-thumb.webp",
           "sourceFormat": "jpg"
         },
         {
@@ -178,6 +190,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/FullSizeRender-7aa551cc34/FullSizeRender-full.webp",
+          "thumb": "assets/compiled/FullSizeRender-7aa551cc34/FullSizeRender-thumb.webp",
           "sourceFormat": "heic"
         }
       ],
@@ -204,6 +217,7 @@
           "width": 1800,
           "height": 2400,
           "full": "assets/compiled/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1103-4a4be5d840/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1103-full.webp",
+          "thumb": "assets/compiled/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1103-4a4be5d840/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1103-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -216,6 +230,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/250720_ShotOn-Demo-Rose-MeadowGrainauGarmisch-Gr-d247435eb3/250720_ShotOn-Demo-Rose-MeadowGrainauGarmisch-Gr-full.webp",
+          "thumb": "assets/compiled/250720_ShotOn-Demo-Rose-MeadowGrainauGarmisch-Gr-d247435eb3/250720_ShotOn-Demo-Rose-MeadowGrainauGarmisch-Gr-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -228,6 +243,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-1dbb08c1fd/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-full.webp",
+          "thumb": "assets/compiled/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-1dbb08c1fd/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -240,6 +256,7 @@
           "width": 2400,
           "height": 1800,
           "full": "assets/compiled/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-a420af1824/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-full.webp",
+          "thumb": "assets/compiled/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-a420af1824/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i1503-thumb.webp",
           "sourceFormat": "heic"
         },
         {
@@ -249,6 +266,9 @@
           "date": "2023-08-12",
           "takenAt": "2023-08-12T12:47:10+01:00",
           "originalSrc": "assets/photos/apple-wallpaper/230804_Tess_Demo-IsleofSkye_CC_i203555.JPG",
+          "width": 8064,
+          "height": 6048,
+          "thumb": "assets/compiled/230804_Tess_Demo-IsleofSkye_CC_i203555-d54a6719ab/230804_Tess_Demo-IsleofSkye_CC_i203555-thumb.webp",
           "sourceFormat": "jpg"
         },
         {
@@ -261,6 +281,7 @@
           "width": 1800,
           "height": 2400,
           "full": "assets/compiled/220728_DulSug_Demo-HaleakalaNationalPark_CC_i141-3e0d13e694/220728_DulSug_Demo-HaleakalaNationalPark_CC_i141-full.webp",
+          "thumb": "assets/compiled/220728_DulSug_Demo-HaleakalaNationalPark_CC_i141-3e0d13e694/220728_DulSug_Demo-HaleakalaNationalPark_CC_i141-thumb.webp",
           "sourceFormat": "heic"
         }
       ]
