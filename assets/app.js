@@ -476,7 +476,7 @@
     if (!data.albums.length) {
       groups.innerHTML = '<p class="drawer-empty">（相册待添加）</p>';
     } else {
-      // 年 → 月 → 该月照片小图导航（默认展开最新年 + 最新月）。
+      // 年 → 月 → 该月照片小图导航（默认全部折叠，读者逐级展开）。
       // 分组与集合页共用同一份 timeline 和 photo.date，月份数字不会因相册归在一起。
       const photos = timeline(data);
       const byYear = new Map();
@@ -492,17 +492,17 @@
       const yKeys = [...byYear.keys()].sort((a, b) => b.localeCompare(a));
       // 年 / 月单位同轴：数字在固定槽内右对齐之后，年与月的字头才能落在同一条竖线上。
       const ym = (num, unit) => '<span class="grp-label"><span class="grp-num">' + esc(num) + '</span><span class="grp-unit">' + unit + "</span></span>";
-      groups.innerHTML = yKeys.map((y, yi) => {
+      groups.innerHTML = yKeys.map((y) => {
         const ms = byYear.get(y);
         const mKeys = [...ms.keys()].sort((a, b) => b.localeCompare(a));
-        return '<div class="grp' + (yi === 0 ? " open" : "") + '"><button class="grp-head" type="button">' +
+        return '<div class="grp"><button class="grp-head" type="button">' +
           (y === "未分类" ? esc(y) : ym(y, "年")) + "</button>" +
           '<div class="grp-body"><div class="grp-inner">' +
-          mKeys.map((mo, mi) => {
+          mKeys.map((mo) => {
             const list = ms.get(mo);
             const monthText = mo === "00" ? "未标月份" : parseInt(mo, 10) + " 月";
             const targetable = /^\d{4}$/.test(y) && /^\d{2}$/.test(mo) && mo !== "00";
-            return '<div class="grp grp-month' + (yi === 0 && mi === 0 ? " open" : "") + '">' +
+            return '<div class="grp grp-month">' +
               '<button class="grp-head" type="button">' + (mo === "00" ? "未标月份" : ym(parseInt(mo, 10), "月")) + "</button>" +
               '<div class="grp-body"><div class="grp-inner"><div class="drawer-months">' +
               list.map((p) => {
@@ -771,7 +771,7 @@
     if (head) head.innerHTML =
       "<h1>集合</h1><p class=\"row\">" + photos.length + " 张照片 · " + data.albums.length + " 个专辑</p>";
 
-    // 年 → 月两级折叠（默认展开最新年，月保持折叠）
+    // 年 → 月两级折叠（默认全部折叠；仅抽屉月份缩略图的 #month-… 目标会展开对应年、月）
     const groups = $("#colGroups");
     if (groups) {
       const years = new Map();
@@ -788,14 +788,14 @@
       groups.innerHTML = yKeys.map((y) => {
         const ms = years.get(y);
         const mKeys = [...ms.keys()].sort((a, b) => b.localeCompare(a));
-        const yearOpen = y === yKeys[0] || mKeys.some((mo) => "month-" + y + "-" + mo === targetMonth);
+        const yearOpen = mKeys.some((mo) => "month-" + y + "-" + mo === targetMonth);
         return '<div class="grp col-grp' + (yearOpen ? " open" : "") + '">' +
           '<button class="grp-head" type="button">' + (y === "未标注" ? "未标注" : esc(y) + " 年") + "</button>" +
           '<div class="grp-body"><div class="grp-inner">' +
           mKeys.map((mo) => {
             const idxs = ms.get(mo);
             const targetId = "month-" + y + "-" + mo;
-            const monthOpen = (y === yKeys[0] && mo === mKeys[0]) || targetId === targetMonth;
+            const monthOpen = targetId === targetMonth;
             return '<div class="grp grp-month' + (monthOpen ? " open" : "") + '" id="' + esc(targetId) + '" data-month="' + esc(y + "-" + mo) + '">' +
               '<button class="grp-head" type="button">' + (mo === "00" ? "未标月份" : parseInt(mo, 10) + " 月") + "</button>" +
               '<div class="grp-body"><div class="grp-inner"><div class="month-thumbs">' +
@@ -836,8 +836,9 @@
           const n = a.photos ? a.photos.length : 0;
           const title = a.title || "（未命名相册）";
           const extUrl = a.link && typeof a.link.url === "string" && /^https?:\/\//i.test(a.link.url) ? a.link.url : "";
+          const extLabel = (a.link && a.link.label) || "访问博客";
           const ext = extUrl
-            ? '<a class="alb-ext" href="' + esc(extUrl) + '" target="_blank" rel="noopener noreferrer" title="' + esc(extUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "")) + '" aria-label="' + esc((a.link.label || "访问主页") + " · " + title + "（在新标签页打开）") + '">' + esc(a.link.label || "访问主页") + ICONS.jump + "</a>"
+            ? '<a class="alb-ext" href="' + esc(extUrl) + '" target="_blank" rel="noopener noreferrer" title="' + esc(extUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "")) + '" aria-label="' + esc(extLabel + " · " + title + "（在新标签页打开）") + '"><span class="alb-ext-t">' + esc(extLabel) + "</span>" + ICONS.jump + "</a>"
             : "";
           return '<div class="alb-row">' +
             (cov ? '<img class="alb-cover" src="' + esc(cov) + '" alt="" loading="lazy">' : '<span class="alb-cover"></span>') +

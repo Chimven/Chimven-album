@@ -29,6 +29,8 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
   --text-soft: #5E594F;
   --text-mute: #9C9588;
   --accent: #C4633F;
+  --ext-ink-1: #7A4832;
+  --ext-ink-2: #8B5238;
   --line: rgba(0, 0, 0, .09);
   --line-soft: rgba(0, 0, 0, .05);
 
@@ -70,6 +72,8 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
     --text-soft: #B0A89D;
     --text-mute: #837C72;
     --accent: #E08A66;
+    --ext-ink-1: #D49A77;
+    --ext-ink-2: #EFC19E;
     --line: rgba(255,255,255,.11);
     --line-soft: rgba(255,255,255,.055);
     --glass-bg: linear-gradient(135deg, rgba(60,56,52,.16), rgba(40,37,34,.07));
@@ -93,6 +97,8 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
   --text-soft: #B0A89D;
   --text-mute: #837C72;
   --accent: #E08A66;
+  --ext-ink-1: #D49A77;
+  --ext-ink-2: #EFC19E;
   --line: rgba(255,255,255,.11);
   --line-soft: rgba(255,255,255,.055);
   --glass-bg: linear-gradient(135deg, rgba(60,56,52,.16), rgba(40,37,34,.07));
@@ -215,10 +221,7 @@ body[data-page="home"].view-cover .fab:hover { transform: translateY(-12px) scal
   stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 .fab-menu { left: var(--gutter); }
-.fab-settings { right: calc(var(--gutter) + 62px); }
-/* 相册/404 页没有左钮：设置钮单独居右 */
-body[data-page="album"] .fab-settings,
-body[data-page="err"] .fab-settings { right: var(--gutter); }
+.fab-settings { right: var(--gutter); } /* 与左上角按钮的同一条 --gutter 镜像对齐 */
 .fab-back, .fab-home { left: var(--gutter); }
 
 /* ============ 布局 ============ */
@@ -345,8 +348,8 @@ body[data-page="home"].snap-back main { transition: none; opacity: 0; visibility
 .grp-inner .alb-row:hover { background: var(--bg-soft); color: inherit; }
 .alb-cover { flex: none; width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: var(--bg-soft); border: 1px solid var(--line-soft); }
 .alb-meta { min-width: 0; }
-.alb-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
-.alb-meta b { display: block; font-family: var(--serif); font-size: 15.5px; font-weight: 600; letter-spacing: .02em; }
+.alb-title-line { display: flex; align-items: center; gap: 8px; row-gap: 5px; flex-wrap: wrap; }
+.alb-meta b { display: block; font-family: var(--serif); font-size: 15.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
 .alb-date { display: block; font-size: 12px; color: var(--text-mute); margin-top: 3px; letter-spacing: .02em; }
 /* 整行都是打开专辑的点击区；标题右侧的站外按钮浮在其上，可直接点击。 */
 .grp-inner .alb-hit { display: block; position: absolute; inset: 0; z-index: 1; padding: 0; border-radius: 14px; }
@@ -354,15 +357,38 @@ body[data-page="home"].snap-back main { transition: none; opacity: 0; visibility
 .grp-inner .alb-ext {
   position: relative; z-index: 2; flex: none;
   display: inline-flex; align-items: center; gap: 3px;
-  height: 22px; padding: 0 7px 0 8px; margin: 0;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--bg-soft);
-  font-family: var(--sans); font-size: 10.5px; line-height: 1; letter-spacing: .03em;
-  color: var(--text-soft); white-space: nowrap; text-decoration: none;
-  transition: color .18s, border-color .18s, background .18s;
+  height: 24px; padding: 0 4px 0 9px; margin: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); border-radius: 999px;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--accent) 15%, var(--bg-soft)) 0%,
+    color-mix(in srgb, var(--accent) 5%, var(--bg-soft)) 58%,
+    color-mix(in srgb, var(--accent) 10%, var(--bg-soft)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(87,51,24,.07), 0 1px 2px rgba(84,54,28,.08);
+  font-family: var(--serif); font-size: 11.5px; line-height: 1; font-weight: 600; letter-spacing: .1em;
+  color: var(--ext-ink-1); white-space: nowrap; text-decoration: none;
+  transition: border-color .18s, box-shadow .18s, transform .18s;
 }
-.grp-inner .alb-ext:hover, .grp-inner .alb-ext:focus-visible { color: var(--accent); border-color: var(--accent); background: var(--bg); outline: none; }
-.grp-inner .alb-ext:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.alb-ext svg { width: 12px; height: 12px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.alb-ext-t { margin-right: -.1em; } /* 收掉末字后的字距，让左右留白视觉对称 */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .alb-ext-t {
+    background: linear-gradient(100deg, var(--ext-ink-1), var(--ext-ink-2));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+}
+.grp-inner .alb-ext:hover {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), inset 0 -1px 0 rgba(87,51,24,.07), 0 2px 6px rgba(84,54,28,.13);
+  transform: translateY(-1px);
+}
+.grp-inner .alb-ext:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.alb-ext svg {
+  width: 16px; height: 16px; flex: none; box-sizing: border-box; padding: 3px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  stroke: var(--ext-ink-2); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .18s, background .18s;
+}
+.grp-inner .alb-ext:hover svg, .grp-inner .alb-ext:focus-visible svg { transform: translate(1px, -1px); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .blog-card {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 40px 0 30px; padding: 18px 20px; border-radius: 18px;

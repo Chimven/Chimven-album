@@ -46,7 +46,7 @@ COVER_FILES = {
 }
 # 集合页专辑名右侧的可选外链按钮（按相册目录名配置，写入 photos.json 的 link 字段）。
 ALBUM_LINKS = {
-    "来自 zczzzzz": {"label": "访问主页", "url": "https://zczzzzz0113.github.io/"},
+    "来自 zczzzzz": {"label": "访问博客", "url": "https://zczzzzz0113.github.io/"},
 }
 
 
