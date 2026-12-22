@@ -40,7 +40,8 @@
     close: I('<path d="M6 6l12 12M18 6L6 18"/>'),
     prev:  I('<path d="M14.5 5.5 8 12l6.5 6.5"/>'),
     next:  I('<path d="M9.5 5.5 16 12l-6.5 6.5"/>'),
-    live:  I('<path d="M8.2 5.6v12.8L19 12z"/>')
+    live:  I('<path d="M8.2 5.6v12.8L19 12z"/>'),
+    jump:  I('<path d="M8 16l8-8M9 8h7v7"/>')
   };
 
   const BLOG_URL = "https://chimven.github.io/";
@@ -833,9 +834,15 @@
         data.albums.map((a) => {
           const cov = a.cover || (a.photos && a.photos[0] && a.photos[0].src) || "";
           const n = a.photos ? a.photos.length : 0;
-          return '<a class="alb-row" href="album.html?slug=' + encodeURIComponent(a.slug || "") + '">' +
+          const title = a.title || "（未命名相册）";
+          const extUrl = a.link && typeof a.link.url === "string" && /^https?:\/\//i.test(a.link.url) ? a.link.url : "";
+          const ext = extUrl
+            ? '<a class="alb-ext" href="' + esc(extUrl) + '" target="_blank" rel="noopener noreferrer" title="' + esc(extUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "")) + '" aria-label="' + esc((a.link.label || "访问主页") + " · " + title + "（在新标签页打开）") + '">' + esc(a.link.label || "访问主页") + ICONS.jump + "</a>"
+            : "";
+          return '<div class="alb-row">' +
             (cov ? '<img class="alb-cover" src="' + esc(cov) + '" alt="" loading="lazy">' : '<span class="alb-cover"></span>') +
-            '<span class="alb-meta"><b>' + esc(a.title || "（未命名相册）") + "</b><span>" + esc(fmtDate(a.date)) + " · " + n + " 张</span></span></a>";
+            '<span class="alb-meta"><span class="alb-title-line"><b>' + esc(title) + '</b>' + ext + '</span><span class="alb-date">' + esc(fmtDate(a.date)) + " · " + n + ' 张</span></span>' +
+            '<a class="alb-hit" href="album.html?slug=' + encodeURIComponent(a.slug || "") + '" aria-label="打开专辑 · ' + esc(title) + '"></a></div>';
         }).join("") + "</div></div></div></div>";
       alb.addEventListener("click", (e) => {
         const h = e.target.closest(".grp-head");

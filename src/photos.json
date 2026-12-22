@@ -105,6 +105,86 @@
           "takenAt": "2026-10-05T15:14:48+08:00"
         }
       ]
+    },
+    {
+      "slug": "from-zczzzzz",
+      "title": "来自 zczzzzz",
+      "date": "2026-05-31",
+      "takenAt": "2026-05-31T17:47:41+08:00",
+      "cover": "assets/covers/from-zczzzzz.webp",
+      "desc": "",
+      "photos": [
+        {
+          "src": "assets/photos/from-zczzzzz/IMG_8065.JPG",
+          "original": "assets/photos/from-zczzzzz/IMG_8065.JPG",
+          "caption": "",
+          "date": "2026-05-31",
+          "takenAt": "2026-05-31T17:47:41+08:00"
+        },
+        {
+          "src": "assets/photos/from-zczzzzz/FullSizeRender.HEIC",
+          "original": "assets/photos/from-zczzzzz/FullSizeRender.HEIC",
+          "caption": "",
+          "date": "2025-07-19",
+          "takenAt": "2025-07-19T18:44:50+08:00"
+        }
+      ],
+      "link": {
+        "label": "访问主页",
+        "url": "https://zczzzzz0113.github.io/"
+      }
+    },
+    {
+      "slug": "apple-wallpaper",
+      "title": "AppleWallpaper",
+      "date": "2025-09-26",
+      "takenAt": "2025-09-26T07:46:26+02:00",
+      "cover": "assets/covers/apple-wallpaper.webp",
+      "desc": "",
+      "photos": [
+        {
+          "src": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i110308.HEIC",
+          "original": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i110308.HEIC",
+          "caption": "",
+          "date": "2025-09-26",
+          "takenAt": "2025-09-26T07:46:26+02:00"
+        },
+        {
+          "src": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-MeadowGrainauGarmisch-Grainau_TDG_i200349.HEIC",
+          "original": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-MeadowGrainauGarmisch-Grainau_TDG_i200349.HEIC",
+          "caption": "",
+          "date": "2025-09-26",
+          "takenAt": "2025-09-26T06:40:17+02:00"
+        },
+        {
+          "src": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i150365.HEIC",
+          "original": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i150365.HEIC",
+          "caption": "",
+          "date": "2025-09-26",
+          "takenAt": "2025-09-26T06:34:28+02:00"
+        },
+        {
+          "src": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i150304.HEIC",
+          "original": "assets/photos/apple-wallpaper/250720_ShotOn-Demo-Rose-Eibsee-Grainau_TDG_i150304.HEIC",
+          "caption": "",
+          "date": "2025-09-26",
+          "takenAt": "2025-09-26T06:29:06+02:00"
+        },
+        {
+          "src": "assets/photos/apple-wallpaper/230804_Tess_Demo-IsleofSkye_CC_i203555.JPG",
+          "original": "assets/photos/apple-wallpaper/230804_Tess_Demo-IsleofSkye_CC_i203555.JPG",
+          "caption": "",
+          "date": "2023-08-12",
+          "takenAt": "2023-08-12T12:47:10+01:00"
+        },
+        {
+          "src": "assets/photos/apple-wallpaper/220728_DulSug_Demo-HaleakalaNationalPark_CC_i141257.HEIC",
+          "original": "assets/photos/apple-wallpaper/220728_DulSug_Demo-HaleakalaNationalPark_CC_i141257.HEIC",
+          "caption": "",
+          "date": "2023-02-11",
+          "takenAt": "2023-02-11T22:40:55-05:00"
+        }
+      ]
     }
   ]
 }

@@ -35,7 +35,7 @@ album/
 ### 从「照片专辑」导入新批次
 
 1. 把原片按相册放进项目根目录的 `照片专辑/<相册名>/`。实况照片的原片与配对视频放在同一文件夹、保持同名（例如 `IMG_0001.HEIC` + `IMG_0001.MOV`）。
-2. 新相册名先在 `tools/import_albums.py` 的 `SLUGS` 里配置地址栏 slug；需要指定某一相册的封面原片时更新 `COVER_FILES`。
+2. 新相册名先在 `tools/import_albums.py` 的 `SLUGS` 里配置地址栏 slug；需要指定某一相册的封面原片时更新 `COVER_FILES`；如需在集合页的专辑名右侧显示站外「访问主页」按钮，可在同一文件的 `ALBUM_LINKS` 里按相册目录名配置 `{"label": "访问主页", "url": "https://…/"}`（可选）。
 3. 运行导入，再构建：
 
    ```powershell
@@ -43,9 +43,9 @@ album/
    node tools/build.mjs
    ```
 
-导入脚本只从 EXIF 读取拍摄时间：`DateTimeOriginal` 优先，带 `OffsetTimeOriginal` 时区；没有 EXIF 拍摄时间会直接报错，不回退文件修改时间。它按拍摄时刻新→旧排序照片与相册、原样复制原片和同名实况视频、清空 caption，并为 `COVER_FILES` 指定的原片做居中 1:1 裁剪，输出 `src/assets/covers/<slug>.webp`（1600×1600）。导入会重建 `src/assets/photos/` 与 `src/assets/covers/`，所以不要在脚本管理的这两个目录里手工留文件。运行时会打印实况配对数；构建日志和清单里的实况数量也应一致。
+导入脚本只从 EXIF 读取拍摄时间：`DateTimeOriginal` 优先，带 `OffsetTimeOriginal` 时区；没有 EXIF 拍摄时间会直接报错，不回退文件修改时间。它按拍摄时刻新→旧排序照片与相册、原样复制原片和同名实况视频、清空 caption，并为 `COVER_FILES` 指定的原片做居中 1:1 裁剪，输出 `src/assets/covers/<slug>.webp`（1600×1600）。导入会重建 `src/assets/photos/` 与 `src/assets/covers/`，所以不要在脚本管理的这两个目录里手工留文件。运行时会打印实况配对数；构建日志和清单里的实况数量也应一致。`ALBUM_LINKS` 会写入 `src/photos.json` 的 `link` 字段；构建后集合页在对应专辑标题右侧渲染新标签页打开的外链按钮，不配置则不显示。
 
-**本批实况现状**：目前「照片专辑」只提供了 9 个单帧 HEIC（三册 3 / 4 / 2 张），同目录及整个项目都没有同名 MOV/MP4，HEIC 内也没有内嵌视频轨，因此现在不会出现「实况照片」按钮，这属于源文件缺失而不是页面隐藏。补放同名配对视频后重新运行上面两条命令即可；没有视频时不会伪造实况或显示空按钮。
+**本批实况现状**：目前「照片专辑」共 5 册 17 张（校园 3 / 茅家埠 4 / 苏州_HOME 2 / 来自 zczzzzz 2 / AppleWallpaper 6），全部为单帧。同目录及整个项目都没有同名 MOV/MP4，HEIC 内也没有内嵌视频轨，因此现在不会出现「实况照片」按钮，这属于源文件缺失而不是页面隐藏。补放同名配对视频后重新运行上面两条命令即可；没有视频时不会伪造实况或显示空按钮。
 
 ## 构建与预览
 

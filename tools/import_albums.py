@@ -33,12 +33,20 @@ SLUGS = {
     "校园": "campus",
     "苏州_HOME": "suzhou-home",
     "茅家埠": "maojiadang",
+    "来自 zczzzzz": "from-zczzzzz",
+    "AppleWallpaper": "apple-wallpaper",
 }
-# 用户指定的三张封面原片（文件名匹配不区分扩展名大小写）；居中裁成 1:1。
+# 为各相册手动挑选的封面原片（文件名匹配不区分扩展名大小写）；居中裁成 1:1。
 COVER_FILES = {
     "校园": "IMG_1017.HEIC",
     "苏州_HOME": "IMG_0016.HEIC",
     "茅家埠": "IMG_0327.HEIC",
+    "来自 zczzzzz": "FullSizeRender.HEIC",
+    "AppleWallpaper": "230804_Tess_Demo-IsleofSkye_CC_i203555.JPG",
+}
+# 集合页专辑名右侧的可选外链按钮（按相册目录名配置，写入 photos.json 的 link 字段）。
+ALBUM_LINKS = {
+    "来自 zczzzzz": {"label": "访问主页", "url": "https://zczzzzz0113.github.io/"},
 }
 
 
@@ -179,7 +187,7 @@ def import_albums(source_dir: Path, site_dir: Path) -> list[dict]:
         cover_path = covers_root / f"{slug}.webp"
         make_cover(cover_src, cover_path)
         latest = entries[0]
-        albums.append({
+        album = {
             "_sort_key": latest["sort_key"],
             "slug": slug,
             "title": folder.name,
@@ -188,7 +196,10 @@ def import_albums(source_dir: Path, site_dir: Path) -> list[dict]:
             "cover": f"assets/covers/{slug}.webp",
             "desc": "",
             "photos": [x["photo"] for x in entries],
-        })
+        }
+        if folder.name in ALBUM_LINKS:
+            album["link"] = dict(ALBUM_LINKS[folder.name])
+        albums.append(album)
     albums.sort(key=lambda a: a["_sort_key"], reverse=True)
     for a in albums:
         a.pop("_sort_key", None)
