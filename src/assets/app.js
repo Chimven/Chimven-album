@@ -101,12 +101,13 @@
     syncSettingsUI();
   }
   function loadFeedSettings() {
+    let c = NaN, w = NaN;
     try {
-      const c = parseInt(localStorage.getItem(CELL_KEY), 10);
-      const w = parseInt(localStorage.getItem(FEED_KEY), 10);
-      if (c >= CELL_MIN && c <= CELL_MAX) state.cell = c;
-      if (w >= FEED_MIN && w <= FEED_MAX) state.feedw = w;
+      c = parseInt(localStorage.getItem(CELL_KEY), 10);
+      w = parseInt(localStorage.getItem(FEED_KEY), 10);
     } catch (e) {}
+    state.cell = c >= CELL_MIN && c <= CELL_MAX ? c : CELL_DEF;
+    state.feedw = w >= FEED_MIN && w <= FEED_MAX ? w : FEED_DEF;
   }
   function applyFeedVars() {
     const rs = document.documentElement.style;
@@ -130,6 +131,25 @@
       state.feedw = Math.min(FEED_MAX, Math.max(FEED_MIN, Math.round(Number(v) || FEED_DEF)));
       try { localStorage.setItem(FEED_KEY, String(state.feedw)); } catch (e) {}
     }
+    applyFeedVars();
+    syncSettingsUI();
+    if (document.body.dataset.page === "home") measure();
+  }
+
+  /* bfcache 会把上一页连同旧主题、动效和滑块变量原样恢复。
+     后退 / 前进时以 localStorage 中最新的设置为准，覆盖恢复出来的旧效果。 */
+  function syncSettingsFromStorage() {
+    let theme = "auto", motion = true;
+    try {
+      const t = localStorage.getItem(THEME_KEY);
+      if (t === "light" || t === "dark") theme = t;
+      motion = localStorage.getItem(MOTION_KEY) !== "0";
+    } catch (e) {}
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.classList.toggle("motion-off", !motion);
+    document.body.classList.toggle("motion-off", !motion);
+    loadFeedSettings();
     applyFeedVars();
     syncSettingsUI();
     if (document.body.dataset.page === "home") measure();
@@ -1250,6 +1270,7 @@
     });
     window.addEventListener("pageshow", (e) => {
       if (!e.persisted) return;
+      syncSettingsFromStorage();
       const veil = $("#pageVeil");
       if (!veil) return;
       veil.classList.remove("hidden");
