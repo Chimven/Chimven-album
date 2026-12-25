@@ -774,6 +774,59 @@
   }
 
   function initSelect() {
+    /* 液态玻璃折射透镜：只给支持 backdrop-filter:url() 的 Chromium 内核注入；
+       Safari/Firefox 保持纯磨砂（较透玻璃层由 CSS @supports 决定）。
+       贴图：归一化半径 50% 内零位移（内容不变），边缘向圆心采样＝放大镜弯折。 */
+    (function liquidLens() {
+      try {
+        const uad = navigator.userAgentData;
+        const chromium = !!window.chrome ||
+          !!(uad && Array.isArray(uad.brands) && uad.brands.some((b) => /Chromium/i.test(b.brand)));
+        if (!chromium || !CSS.supports("backdrop-filter", "url(#liquidLens)")) return;
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
+        svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;overflow:hidden";
+        const filter = document.createElementNS(NS, "filter");
+        filter.setAttribute("id", "liquidLens");
+        filter.setAttribute("x", "-15%"); filter.setAttribute("y", "-15%");
+        filter.setAttribute("width", "130%"); filter.setAttribute("height", "130%");
+        filter.setAttribute("filterUnits", "objectBoundingBox");
+        filter.setAttribute("primitiveUnits", "objectBoundingBox");
+        filter.setAttribute("color-interpolation-filters", "sRGB");
+        const mapEl = document.createElementNS(NS, "feImage");
+        mapEl.setAttribute("id", "liquidLensMap");
+        mapEl.setAttribute("x", "0"); mapEl.setAttribute("y", "0");
+        mapEl.setAttribute("width", "1"); mapEl.setAttribute("height", "1");
+        mapEl.setAttribute("preserveAspectRatio", "none");
+        mapEl.setAttribute("result", "map");
+        const disp = document.createElementNS(NS, "feDisplacementMap");
+        disp.setAttribute("in", "SourceGraphic"); disp.setAttribute("in2", "map");
+        disp.setAttribute("scale", "0.22");
+        disp.setAttribute("xChannelSelector", "R"); disp.setAttribute("yChannelSelector", "G");
+        filter.appendChild(mapEl); filter.appendChild(disp); svg.appendChild(filter);
+        document.body.appendChild(svg);
+        const N = 96, cv = document.createElement("canvas");
+        cv.width = cv.height = N;
+        const g = cv.getContext("2d"), px = g.createImageData(N, N), R0 = 0.5;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const nx = (x / (N - 1)) * 2 - 1, ny = (y / (N - 1)) * 2 - 1;
+          const r = Math.hypot(nx, ny);
+          const u = Math.min(1, Math.max(0, (r - R0) / (1 - R0)));
+          const e = u * u * (3 - 2 * u);
+          const gain = 1 - 0.62 * e;   /* <1 = 向圆心采样 = 放大 */
+          const k = (y * N + x) * 4;
+          px.data[k] = Math.round((nx * gain + 1) * 127.5);
+          px.data[k + 1] = Math.round((ny * gain + 1) * 127.5);
+          px.data[k + 2] = 0; px.data[k + 3] = 255;
+        }
+        g.putImageData(px, 0, 0);
+        const url = cv.toDataURL("image/png");
+        mapEl.setAttribute("href", url);
+        mapEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+        document.documentElement.classList.add("lens-ok");
+      } catch (e) { /* 透镜不可用：保持纯磨砂兜底 */ }
+    })();
     const ui = document.createElement("div");
     ui.id = "selUi";
     ui.innerHTML =

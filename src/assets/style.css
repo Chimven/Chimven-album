@@ -50,6 +50,16 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
   --sheet-line: rgba(42,36,30,.09);
   --sheet-control: rgba(84,66,48,.07);
   --sheet-pill: linear-gradient(135deg, #B55A37, #934022);
+  /* 选择态小窗（多选照片）：默认沿用厚奶油磨砂兜底；支持 backdrop-filter
+     的浏览器由下方 @supports「较透液态玻璃层」接管这组 --sel-* 变量 */
+  --sel-glass: var(--sheet-glass);
+  --sel-brd: var(--sheet-brd);
+  --sel-bright: var(--sheet-bright);
+  --sel-ink: var(--sheet-ink);
+  --sel-ink-soft: var(--sheet-ink-soft);
+  --sel-control: var(--sheet-control);
+  --sel-control-hover: var(--sheet-line);
+  --sel-sheen: rgba(255,255,255,.30);
   --btn-glass: linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.09));
   --links-glass: linear-gradient(135deg, rgba(251,248,242,.26), rgba(251,248,242,.16));
   --links-filter: blur(10px) saturate(155%) brightness(1.05);
@@ -921,11 +931,11 @@ body.select-mode .fab { opacity: 0; visibility: hidden; pointer-events: none; }
   position: fixed; top: calc(var(--safe-t) + 18px); left: 50%; z-index: 72;
   display: flex; align-items: center; gap: 2px;
   height: 46px; padding: 5px 6px; border-radius: 23px;
-  background: var(--sheet-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(160%) brightness(var(--sheet-bright));
-  backdrop-filter: blur(18px) saturate(160%) brightness(var(--sheet-bright));
-  border: 1px solid var(--sheet-brd);
-  box-shadow: 0 12px 30px rgba(84,64,42,.16);
+  background: var(--sel-glass);
+  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(var(--sel-bright));
+  backdrop-filter: blur(26px) saturate(180%) brightness(var(--sel-bright));
+  border: 1px solid var(--sel-brd);
+  box-shadow: 0 12px 30px rgba(84,64,42,.16), inset 0 1px 0 rgba(255,255,255,.42);
   opacity: 0; visibility: hidden; pointer-events: none;
   transform: translate(-50%, -10px) scale(.96);
   transition: opacity .25s ease, transform .35s cubic-bezier(.32,.72,0,1), visibility 0s .35s;
@@ -937,14 +947,14 @@ body.select-mode .sel-top {
 }
 .sel-cancel {
   height: 34px; padding: 0 16px; border: 0; border-radius: 17px;
-  background: var(--sheet-control); color: var(--sheet-ink);
+  background: var(--sel-control); color: var(--sel-ink);
   font-family: var(--serif); font-size: 14px; font-weight: 600; letter-spacing: .04em;
   cursor: pointer; transition: background .18s;
 }
-.sel-cancel:hover { background: var(--sheet-line); }
+.sel-cancel:hover { background: var(--sel-control-hover); }
 .sel-count {
   padding: 0 14px 0 12px; white-space: nowrap;
-  font-size: 13.5px; letter-spacing: .04em; color: var(--sheet-ink-soft);
+  font-size: 13.5px; letter-spacing: .04em; color: var(--sel-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
@@ -988,15 +998,25 @@ body.select-mode .month-thumbs .cell.is-sel::before {
   position: fixed; left: 50%; bottom: calc(var(--safe-b) + 14px); z-index: 72;
   width: min(420px, calc(100vw - 24px));
   padding: 10px; border-radius: 24px;
-  background: var(--sheet-glass);
-  -webkit-backdrop-filter: blur(22px) saturate(165%) brightness(var(--sheet-bright));
-  backdrop-filter: blur(22px) saturate(165%) brightness(var(--sheet-bright));
-  border: 1px solid var(--sheet-brd);
-  box-shadow: 0 18px 46px rgba(84,64,42,.20), inset 0 1px 0 rgba(255,255,255,.45);
+  background: var(--sel-glass);
+  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(var(--sel-bright));
+  backdrop-filter: blur(26px) saturate(180%) brightness(var(--sel-bright));
+  border: 1px solid var(--sel-brd);
+  box-shadow: 0 18px 46px rgba(84,64,42,.20), 0 3px 10px rgba(84,64,42,.10),
+              inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 1px rgba(255,255,255,.14);
   opacity: 0; visibility: hidden; pointer-events: none;
   transform: translate(-50%, 115%) scale(.98);
   transition: transform .5s cubic-bezier(.32,.72,0,1), opacity .28s ease, visibility 0s .5s;
 }
+/* 液态玻璃高光层：左上斜向扫光 + 右下微反光，只做光感、不拦点击 */
+.sel-sheet::before {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(130% 105% at 16% 0%, var(--sel-sheen), transparent 52%),
+    radial-gradient(95% 80% at 88% 112%, rgba(255,255,255,.12), transparent 58%);
+}
+.sel-sheet > .sel-acts { position: relative; z-index: 1; }
 body.has-sel .sel-sheet {
   opacity: 1; visibility: visible; pointer-events: auto;
   transform: translate(-50%, 0) scale(1);
@@ -1006,11 +1026,11 @@ body.has-sel .sel-sheet {
 .sel-act {
   flex: 1; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px;
   border: 0; border-radius: 16px;
-  background: var(--sheet-control); color: var(--sheet-ink);
+  background: var(--sel-control); color: var(--sel-ink);
   font-family: var(--serif); font-size: 15px; font-weight: 600; letter-spacing: .06em;
   cursor: pointer; transition: transform .18s ease, opacity .18s ease, background .18s ease;
 }
-.sel-act:hover { background: var(--sheet-line); }
+.sel-act:hover { background: var(--sel-control-hover); }
 .sel-act:active { transform: scale(.975); }
 .sel-act:focus-visible { outline: 2px solid var(--sheet-accent); outline-offset: 2px; }
 .sel-act:disabled { opacity: .55; cursor: default; transform: none; }
@@ -1023,6 +1043,57 @@ body.has-sel .sel-sheet {
   box-shadow: 0 8px 20px rgba(147,64,34,.28);
 }
 .sel-act[data-sel-act="download"]:hover { background: var(--sheet-pill); filter: brightness(1.05); }
+
+/* ---------- 较透液态玻璃层（支持 backdrop-filter 的浏览器）----------
+   兜底层沿用厚奶油磨砂（无模糊能力的老浏览器仍可读）；这里把选择态
+   小窗升为苹果式低不透明度液态玻璃：玻璃底只留 30–50% 白，饱和与提亮
+   拉高，文字对比交由 26px 模糊 + 控件自身的白膜承担。 */
+@supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  :root {
+    --sel-glass: linear-gradient(168deg,
+      rgba(255,253,248,.50), rgba(253,250,243,.32) 44%, rgba(250,245,237,.40));
+    --sel-brd: rgba(255,255,255,.58);
+    --sel-bright: 1.07;
+    --sel-ink: #24211D;
+    --sel-ink-soft: #3A362E;
+    --sel-control: rgba(255,255,255,.26);
+    --sel-control-hover: rgba(255,255,255,.42);
+    --sel-sheen: rgba(255,255,255,.32);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --sel-glass: linear-gradient(168deg,
+        rgba(66,62,56,.46), rgba(46,43,39,.30) 46%, rgba(35,32,29,.40));
+      --sel-brd: rgba(255,255,255,.16);
+      --sel-bright: 1.05;
+      --sel-ink: #F3EDE4;
+      --sel-ink-soft: #D9D1C3;
+      --sel-control: rgba(255,255,255,.10);
+      --sel-control-hover: rgba(255,255,255,.18);
+      --sel-sheen: rgba(255,255,255,.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    --sel-glass: linear-gradient(168deg,
+      rgba(66,62,56,.46), rgba(46,43,39,.30) 46%, rgba(35,32,29,.40));
+    --sel-brd: rgba(255,255,255,.16);
+    --sel-bright: 1.05;
+    --sel-ink: #F3EDE4;
+    --sel-ink-soft: #D9D1C3;
+    --sel-control: rgba(255,255,255,.10);
+    --sel-control-hover: rgba(255,255,255,.18);
+    --sel-sheen: rgba(255,255,255,.10);
+  }
+}
+
+/* SVG 折射透镜（仅 Chromium，html.lens-ok 由 app.js 注入透镜后添加）：
+   模糊在前、折射在后——边缘把已磨砂的背景向内放大，形成液态收边。
+   Safari/Firefox 不支持 url() 背景滤镜，自动保持上面的纯磨砂层。 */
+html.lens-ok .sel-sheet,
+html.lens-ok .sel-top {
+  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(var(--sel-bright)) url(#liquidLens);
+  backdrop-filter: blur(26px) saturate(180%) brightness(var(--sel-bright)) url(#liquidLens);
+}
 
 /* 胶囊提示 */
 .toast {
