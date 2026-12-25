@@ -331,6 +331,7 @@
     // 「更多」方形毛玻璃卡片 + 多选模式（选择 → 底部小窗：下载 / 分享）
     initMore();
     initSelect();
+    initUpdates();
 
     // 灯箱（全站单例，页面无关）
     LB.mount();
@@ -481,6 +482,7 @@
   }
 
   /* ---------- 「更多」方形玻璃卡片 ---------- */
+  let updatesOpen = null;   // 由 initUpdates() 赋值：打开「更新信息」面板
   function toggleMore(show) {
     const c = $("#moreCard");
     if (!c) return;
@@ -511,7 +513,7 @@
       if (!it) return;
       toggleMore(false);
       if (it.dataset.more === "select") enterSelect();
-      else if (it.dataset.more === "update") toast("更新信息 · 稍后开放");
+      else if (it.dataset.more === "update" && updatesOpen) updatesOpen();
     });
     document.addEventListener("pointerdown", (e) => {
       if (!box.classList.contains("show")) return;
@@ -521,6 +523,77 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && box.classList.contains("show")) toggleMore(false);
     });
+  }
+
+  /* ---------- 更新信息：底部玻璃面板（数据来自 src/updates.json → data.updates） ---------- */
+  function initUpdates() {
+    let ui = null;
+    let lastFocus = null;
+
+    function render() {
+      const list = $("#updatesList", ui);
+      if (!list) return;
+      const items = (state.data && Array.isArray(state.data.updates)) ? state.data.updates : [];
+      if (!items.length) {
+        list.innerHTML = '<p class="updates-empty">暂无更新。</p>';
+        return;
+      }
+      list.innerHTML = items.map((u, i) =>
+        '<article class="update-item">' +
+          '<div class="update-meta">' +
+            '<time class="update-date" datetime="' + esc(u.date || "") + '">' + esc(String(u.date || "").replace(/-/g, ".")) + "</time>" +
+            (i === 0 ? '<span class="update-badge">最新</span>' : "") +
+          "</div>" +
+          '<h4 class="update-title">' + esc(u.title || "") + "</h4>" +
+          (u.text ? '<p class="update-text">' + esc(u.text) + "</p>" : "") +
+        "</article>"
+      ).join("");
+    }
+
+    function close() {
+      if (!ui || !ui.classList.contains("show")) return;
+      ui.classList.remove("show");
+      document.documentElement.classList.remove("overlay-open");
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      lastFocus = null;
+    }
+
+    function open() {
+      if (!ui) {
+        ui = document.createElement("div");
+        ui.className = "sheet updates-sheet";
+        ui.id = "updatesSheet";
+        ui.setAttribute("role", "dialog");
+        ui.setAttribute("aria-modal", "true");
+        ui.setAttribute("aria-labelledby", "updatesTitle");
+        ui.innerHTML =
+          '<div class="sheet-bd" data-updates-close></div>' +
+          '<div class="sheet-panel liquid">' +
+            '<div class="sheet-bar">' +
+              '<h3 id="updatesTitle">更新信息</h3>' +
+              '<button class="sheet-close" type="button" aria-label="关闭更新信息" data-updates-close>' + ICONS.close + "</button>" +
+            "</div>" +
+            '<div class="sheet-scroll updates-scroll" id="updatesScroll">' +
+              '<div class="updates-list" id="updatesList"></div>' +
+            "</div>" +
+          "</div>";
+        document.body.appendChild(ui);
+        ui.addEventListener("click", (e) => {
+          if (e.target.closest("[data-updates-close]")) close();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && ui.classList.contains("show")) { e.preventDefault(); close(); }
+        });
+      }
+      lastFocus = document.activeElement;
+      render();
+      ui.classList.add("show");
+      document.documentElement.classList.add("overlay-open");
+      const sc = $("#updatesScroll", ui); if (sc) sc.scrollTop = 0;
+      const btn = $(".sheet-close", ui); if (btn) btn.focus();
+    }
+
+    updatesOpen = open;
   }
 
   /* ---------- 多选照片：勾选 → 底部小窗（下载 / 分享） ---------- */

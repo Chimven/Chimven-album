@@ -12,6 +12,7 @@ album/
 ├─ src/                                              ← ★ 手写源，只改这里
 │  ├─ index.html  collection.html  album.html  404.html
 │  ├─ photos.json        相簿数据（站点信息 + 相册 + 照片）
+│  ├─ updates.json       「更新信息」面板数据（最新在前）
 │  └─ assets/            style.css  app.js  fonts/  photos/  covers/
 └─ tools/
    ├─ import_albums.py   从「照片专辑」导入原片、EXIF 拍摄时间与 1:1 封面
@@ -55,6 +56,12 @@ node tools/build.mjs                              # src → 根目录
 ```
 
 构建会复制 `src/assets/`、清理并重建 `assets/compiled/`、调用 `tools/compile_media.py`，再把编译后的地址和实况信息写进根目录 HTML 的内联数据及 `photos.json`。`src/photos.json` 与原始照片不会被改写；不要手改根目录的构建产物。
+
+## 更新信息（每次提交必写）
+
+「更多 → 更新信息」面板的数据在 `src/updates.json`：数组，最新在前，每条 `{date, title, text}`。构建时由 `tools/build.mjs` 合并进 `data.updates`，内联到四个页面。
+
+**规则：每次 `git commit` 前，先在 `src/updates.json` 顶部补一条当天日期的简短更新**（用户能感知的主要优化 / 更新，一句话），然后 `node tools/build.mjs` → `git add -A` → `git commit` → `git push`。更新条目写中文，提交信息用英文短句；只改内部、没有可见变化的改动也留一条一句话说明。
 
 站点图标（浏览器标签页 / 主屏幕）由 `src/assets/avatar.jpg` 生成：`python tools/make_favicons.py` 会写入 `src/assets/icons/`（ICO、16/32 PNG、180 Apple Touch、192/512 与 maskable PNG），并更新 `src/site.webmanifest` 引用的图片；换头像后重新运行再构建即可。构建会把 `src/site.webmanifest` 与多尺寸 `favicon.ico` 同步到根目录，四个页面的 `<head>` 已统一声明这些图标。 标签页图标与清单的 `any` 图标沿用封面头像的 24% 圆角（透明角）；Apple Touch 与 maskable 保持不透明满幅，由系统裁形。
 

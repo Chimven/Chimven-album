@@ -16,6 +16,10 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = join(root, "src");
 
 const data = JSON.parse(await readFile(join(src, "photos.json"), "utf8"));
+// 更新信息单独一份小 JSON，改更新不必碰 photos.json 的照片清单。
+const updates = JSON.parse(await readFile(join(src, "updates.json"), "utf8"));
+if (!Array.isArray(updates)) throw new Error("src/updates.json 必须是数组");
+data.updates = updates;
 // 先整棵重建发布资源，避免删掉的示例照片/旧封面继续留在根目录。
 await rm(join(root, "assets"), { recursive: true, force: true });
 await cp(join(src, "assets"), join(root, "assets"), { recursive: true });

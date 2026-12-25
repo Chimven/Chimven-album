@@ -716,6 +716,20 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
 .sheet.expanded .sheet-scroll {
   overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
+
+/* ============ 更新信息面板（与设置同款 sheet，内容常可滚） ============ */
+.updates-sheet .sheet-panel { height: min(72vh, 620px); }
+.updates-sheet .sheet-bar { cursor: default; }
+.updates-sheet .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.updates-list { display: flex; flex-direction: column; }
+.update-item { padding: 16px 0 18px; border-top: 1px solid var(--line-soft); }
+.update-item:first-child { border-top: 0; padding-top: 4px; }
+.update-meta { display: flex; align-items: center; gap: 8px; }
+.update-date { font-size: 11.5px; letter-spacing: .08em; color: var(--text-mute); font-variant-numeric: tabular-nums; }
+.update-badge { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 1px 7px; line-height: 1.6; }
+.update-title { margin: 6px 0 0; font-family: var(--serif); font-size: 16.5px; font-weight: 600; line-height: 1.45; letter-spacing: .01em; }
+.update-text { margin: 6px 0 0; font-size: 13px; line-height: 1.75; color: var(--text-soft); }
+.updates-empty { margin: 24px 0; font-size: 13px; color: var(--text-mute); }
 .setting-row {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   padding: 15px 0; border-top: 1px solid var(--line-soft);
