@@ -260,7 +260,7 @@
      blur 放在 url() 之后，否则折射会被先抹平。
      非 Chromium 只保留 CSS 磨砂 + 半透明玻璃底。 */
   /* 设置 / 更新面板及其中控件保持普通高斯模糊：不注入 SVG 位移滤镜，少占 GPU。 */
-  const LG_SELECTOR = ".fab, .morecard, .more-item, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
+  const LG_SELECTOR = ".fab, .drawer, .morecard, .more-item, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
 
   function initLiquidGlass() {
     function tag(root) {
@@ -339,7 +339,7 @@
            普通玻璃 = 软边贴图 .085 的强度（位移 ≈ 短边 4.25%）；
            面板 = 更宽的 12% 边缘带 + 长边 3% 的位移（更多卡片/多选小窗）。
            圆角矩形 SDF 仍按本元素真实圆角取样，比复用超椭圆贴图更贴合。 */
-        const panel = sp.el.matches(".morecard, .sel-sheet");
+        const panel = sp.el.matches(".drawer, .morecard, .sel-sheet");
         const edge = panel
           ? Math.min(64, Math.max(5, Math.min(w, h) * .12), w / 2, h / 2)
           : Math.min(14, Math.max(3, Math.min(w, h) * .18), w / 2, h / 2);
@@ -880,13 +880,13 @@
   }
 
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     const t = $("#toast");
     if (!t) return;
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    toastTimer = setTimeout(() => t.classList.remove("show"), ms);
   }
 
   /* 极简 ZIP（store 存储，不压缩）：把选中的原图打成一个包下载 */
@@ -973,6 +973,56 @@
     }
   }
 
+  /* 原图动辄数 MB：不能按「整个响应必须在 60 秒内下完」计时，否则慢网必败。
+     这里改看单次读包间隔（30 秒收不到任何字节才算掉线），并在网络抖动时
+     对单张独立重试。任何一张最终失败都不再连坐整批，其余成功照片照样成包。 */
+  const DOWNLOAD_STALL_MS = 30000;
+  const DOWNLOAD_ATTEMPTS = 3;
+
+  function delay(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+  async function fetchBytesResilient(url) {
+    let lastErr = null;
+    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS; attempt++) {
+      const ctl = new AbortController();
+      let stalled = false, timer = 0;
+      const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { stalled = true; ctl.abort(); }, DOWNLOAD_STALL_MS);
+      };
+      try {
+        arm();
+        const res = await fetch(url, { signal: ctl.signal });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        let data;
+        if (res.body && typeof res.body.getReader === "function") {
+          const reader = res.body.getReader();
+          const chunks = [];
+          let received = 0;
+          for (;;) {
+            arm();
+            const part = await reader.read();
+            if (part.done) break;
+            if (part.value && part.value.length) { chunks.push(part.value); received += part.value.length; }
+          }
+          data = new Uint8Array(received);
+          let at = 0;
+          for (const chunk of chunks) { data.set(chunk, at); at += chunk.length; }
+        } else {
+          arm();
+          data = new Uint8Array(await res.arrayBuffer());
+        }
+        clearTimeout(timer);
+        return data;
+      } catch (err) {
+        clearTimeout(timer);
+        lastErr = stalled ? Object.assign(new Error("download stalled"), { name: "TimeoutError" }) : err;
+        if (attempt < DOWNLOAD_ATTEMPTS - 1) await delay(500 * (attempt + 1));
+      }
+    }
+    throw lastErr || new Error("download failed");
+  }
+
   function setSelActionsBusy(busy) {
     SEL.busy = !!busy;
     $$(".sel-act").forEach((b) => { b.disabled = SEL.busy; });
@@ -1035,8 +1085,8 @@
     const label = btn ? btn.querySelector("span") : null;
     const names = uniqueZipNames(list);
     const entries = new Array(list.length);
-    let next = 0, done = 0, firstErr = null;
-    const runCtl = new AbortController();
+    const failures = new Array(list.length);
+    let next = 0, done = 0;
     setSelActionsBusy(true);
     if (label) label.textContent = "打包中…";
     try {
@@ -1046,21 +1096,22 @@
           const p = list[i];
           const url = p.original || p.full || p.src;
           try {
-            const data = await fetchWithTimeout(url, "bytes", 60000, runCtl.signal);
-            entries[i] = { name: names[i], data };
+            entries[i] = { name: names[i], data: await fetchBytesResilient(url) };
           } catch (err) {
-            if (!firstErr) firstErr = err;
-            runCtl.abort();
-            throw err;
+            failures[i] = err;
+            console.warn("照片打包失败", url, err);
           }
           done++;
           if (label) label.textContent = "打包中 " + done + "/" + list.length;
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, list.length) }, loadNext));
+      const ok = entries.filter(Boolean);
+      const failed = list.length - ok.length;
+      if (!ok.length) throw failures.find(Boolean) || new Error("all photos failed");
       if (label) label.textContent = "正在压缩…";
       await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-      const blob = buildZip(entries);
+      const blob = buildZip(ok);
       const now = new Date();
       const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
       const objectUrl = URL.createObjectURL(blob);
@@ -1072,11 +1123,14 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-      toast("已把 " + entries.length + " 张照片打包为 ZIP");
+      if (failed) {
+        toast("已打包 " + ok.length + " 张，另有 " + failed + " 张下载失败；可再次点击重试", 6500);
+      } else {
+        toast("已把 " + entries.length + " 张照片打包为 ZIP");
+      }
     } catch (err) {
-      const cause = firstErr || err;
-      console.error(cause);
-      toast(cause && cause.name === "AbortError" ? "照片下载超时，请重试" : "打包失败，请稍后重试");
+      console.error(err);
+      toast("打包失败，请稍后重试", 6000);
     } finally {
       if (label) label.textContent = "下载";
       setSelActionsBusy(false);
@@ -1394,16 +1448,19 @@
     const sc = $("#pageScroll");
     if (!sc) return;
     const isCover = () => document.body.classList.contains("view-cover");
+    /* 选择状态要锁定封面/列表切换：在列表顶部上滚或上滑时，只允许正常滚动，
+       不能把标题居中并隐藏照片。退出选择后两块手势处理自动恢复。 */
+    const selecting = () => SEL.on || document.body.classList.contains("select-mode");
     let lockUntil = 0, tY = 0;
     function toList() {
-      if (!isCover() || Date.now() < lockUntil) return;
+      if (selecting() || !isCover() || Date.now() < lockUntil) return;
       document.body.classList.remove("snap-back");
       document.body.classList.remove("view-cover");
       document.body.classList.add("view-list");
       lockUntil = Date.now() + 750;
     }
     function toCover() {
-      if (isCover() || Date.now() < lockUntil) return;
+      if (selecting() || isCover() || Date.now() < lockUntil) return;
       if (sc.scrollTop > 4) {
         document.body.classList.add("snap-back");
         setTimeout(() => document.body.classList.remove("snap-back"), 300);
@@ -1415,6 +1472,7 @@
     }
     sc.addEventListener("wheel", (e) => {
       if (document.documentElement.classList.contains("overlay-open")) return;
+      if (selecting()) return;
       if (isCover()) {
         if (e.deltaY > 0) { e.preventDefault(); toList(); }
       } else if (e.deltaY < 0 && sc.scrollTop <= 0) {
@@ -1422,8 +1480,9 @@
         toCover();
       }
     }, { passive: false });
-    sc.addEventListener("touchstart", (e) => { tY = e.touches[0].clientY; }, { passive: true });
+    sc.addEventListener("touchstart", (e) => { if (!selecting()) tY = e.touches[0].clientY; }, { passive: true });
     sc.addEventListener("touchend", (e) => {
+      if (selecting()) return;
       const dy = e.changedTouches[0].clientY - tY;
       if (isCover()) { if (dy < -40) toList(); }
       else if (sc.scrollTop <= 0 && dy > 40) toCover();

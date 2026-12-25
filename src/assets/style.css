@@ -1254,6 +1254,7 @@ body.has-sel .sel-sheet {
       --lg-accent-shadow: 0 8px 20px rgba(0,0,0,.30), inset 0 1px .5px rgba(255,221,196,.38), inset 0 -1px 1.5px rgba(0,0,0,.26);
   }
   /* 较大的玻璃可以多模糊一点；小控件保持轻薄 */
+  .drawer { --lg-blur: 18px; }
   .morecard { --lg-blur: 18px; }
   .sel-sheet { --lg-blur: 14px; }
   .sel-top { --lg-blur: 8px; }
@@ -1279,7 +1280,7 @@ html.lens-ok .lg[data-lens] {
   backdrop-filter: var(--lg-lens) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) contrast(var(--lg-contrast, 1));
 }
 /* 面板式玻璃用更深的暖色底与面板阴影，保证字号较小的设置项仍有足够对比度 */
-.morecard.lg, .sel-sheet.lg {
+.drawer.lg, .morecard.lg, .sel-sheet.lg {
   background: var(--lg-fill-deep);
   box-shadow: var(--lg-shadow-panel, var(--lg-shadow)), var(--lg-rim);
 }
