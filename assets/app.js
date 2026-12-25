@@ -239,7 +239,7 @@
      中心保持原样，贴近边缘的一圈向内采样，形成克制的凸透镜折射。
      blur 放在 url() 之后，否则折射会被先抹平。
      非 Chromium 只保留 CSS 磨砂 + 半透明玻璃底。 */
-  const LG_SELECTOR = ".fab, .morecard, .more-item, .sheet-close, .pill-group, .switch, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
+  const LG_SELECTOR = ".fab, .morecard, .more-item, .sheet-panel, .sheet-close, .pill-group, .switch, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
 
   function initLiquidGlass() {
     function tag(root) {
@@ -314,9 +314,17 @@
         sp.w = w; sp.h = h;
         const rr = parseFloat(getComputedStyle(sp.el).borderTopLeftRadius) || 0;
         const rad = Math.min(rr, w / 2, h / 2);
-        /* 边缘带随控件短边自适应：小胶囊只留一圈薄折射，避免把文字拉花。 */
-        const edge = Math.min(18, Math.max(5, Math.min(w, h) * .30), w / 2, h / 2);
-        const shift = Math.max(1.2, edge * .32);
+        /* 与博客同一套透镜手感：
+           普通玻璃 = 软边贴图 .085 的强度（位移 ≈ 短边 4.25%）；
+           面板 = 更宽的 12% 边缘带 + 长边 3% 的位移（设置面板/多选小窗）。
+           圆角矩形 SDF 仍按本元素真实圆角取样，比复用超椭圆贴图更贴合。 */
+        const panel = sp.el.matches(".morecard, .sel-sheet, .sheet-panel");
+        const edge = panel
+          ? Math.min(64, Math.max(5, Math.min(w, h) * .12), w / 2, h / 2)
+          : Math.min(14, Math.max(3, Math.min(w, h) * .18), w / 2, h / 2);
+        const shift = panel
+          ? Math.min(16, Math.max(1.8, Math.max(w, h) * .03))
+          : Math.max(1, Math.min(w, h) * .0425);
         sp.shift = shift;
         sp.filter.setAttribute("width", String(w));
         sp.filter.setAttribute("height", String(h));

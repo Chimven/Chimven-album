@@ -588,16 +588,24 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
   .lb-video.on { display: block; }
 /* 灯箱固定是暗底：玻璃 token 切到烟色玻璃，图标/文字走浅色 */
 .lightbox {
-  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,0) 46%),
-             linear-gradient(156deg, rgba(62,57,51,.70), rgba(38,35,31,.50) 52%, rgba(54,50,45,.62));
-  --lg-fill-hover: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 46%),
-                   linear-gradient(156deg, rgba(78,72,65,.82), rgba(52,48,43,.62) 52%, rgba(68,62,56,.74));
+  --lg-fill: radial-gradient(125% 95% at 18% 0%, rgba(255,255,255,.14), rgba(255,255,255,0) 58%),
+             linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.04)),
+             linear-gradient(180deg, rgba(62,57,51,.70), rgba(38,35,31,.50) 52%, rgba(54,50,45,.62));
+  --lg-fill-hover: radial-gradient(125% 95% at 18% 0%, rgba(255,255,255,.18), rgba(255,255,255,0) 58%),
+                   linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.05)),
+                   linear-gradient(180deg, rgba(78,72,65,.82), rgba(52,48,43,.62) 52%, rgba(68,62,56,.74));
   --lg-border: rgba(255,255,255,.26);
   --lg-ink: #FFFFFF;
   --lg-ink-soft: #EDE5D9;
-  --lg-shadow: 0 2px 6px rgba(0,0,0,.30), 0 14px 32px rgba(0,0,0,.40);
-  --lg-text-shadow: 0 1px 2px rgba(0,0,0,.34);
-  --lg-rim: inset 0 1px .5px rgba(255,255,255,.26), inset 0 -1px 1.5px rgba(0,0,0,.26);
+  --lg-shadow: 0 1px 2px rgba(0,0,0,.28), 0 14px 34px rgba(0,0,0,.36), 0 2px 7px rgba(0,0,0,.22);
+  --lg-text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  --lg-rim: inset 0 1px 0 rgba(255,255,255,.48), inset 0 -1px 0 rgba(0,0,0,.42);
+  --lg-edge-hi: rgba(255,255,255,.48);
+  --lg-edge-lo: rgba(0,0,0,.42);
+  --lg-edge-dim: rgba(255,255,255,.10);
+  --lg-bright: .92;
+  --lg-sat: 1.30;
+  --lg-contrast: 1.04;
   --lg-accent-fill: linear-gradient(155deg, rgba(228,124,76,.88), rgba(176,72,35,.80));
   --lg-accent-fill-hover: linear-gradient(155deg, rgba(238,137,89,.96), rgba(190,83,44,.90));
   --lg-accent-border: rgba(255,183,143,.55);
@@ -1150,20 +1158,28 @@ body.has-sel .sel-sheet {
    无滤镜支持时沿用上方的奶油实底兜底；Safari/Firefox 则走纯磨砂。 */
 @supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
   :root {
-    --lg-fill: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0) 46%),
-               linear-gradient(156deg, rgba(255,252,247,.68), rgba(252,246,238,.46) 52%, rgba(255,250,243,.60));
-    --lg-fill-hover: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0) 46%),
-                     linear-gradient(156deg, rgba(255,253,249,.80), rgba(253,248,241,.60) 52%, rgba(255,252,246,.72));
-    --lg-border: rgba(255,255,255,.72);
+    /* 对齐博客的 Liquid Glass：柔光 + 顶部反光 + 低不透明暖色底；
+       静态 layer 用渐变复合成一块背景，不为每一层单独建合成层。 */
+    --lg-radial: radial-gradient(125% 95% at 18% 0%, rgba(255,255,255,.46), rgba(255,255,255,0) 58%);
+    --lg-gloss: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.05) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.06));
+    --lg-fill: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(251,248,242,.56), rgba(251,248,242,.42));
+    --lg-fill-hover: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(251,248,242,.68), rgba(251,248,242,.56));
+    --lg-fill-deep: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(251,248,242,.64), rgba(251,248,242,.52));
+    --lg-border: rgba(255,255,255,.60);
     --lg-ink: #1B1815;
     --lg-ink-soft: #3A342B;
-    --lg-text-shadow: 0 1px 0 rgba(255,255,255,.20);
-    --lg-rim: inset 0 1px .5px rgba(255,255,255,.92), inset 0 -1px 2px rgba(105,74,48,.16);
-    --lg-shadow: 0 2px 5px rgba(64,46,28,.12), 0 14px 32px rgba(64,46,28,.22);
-    --lg-blur: 10px;
-    --lg-sat: 1.45;
-    --lg-bright: 1.08;
-    --lg-sheen: rgba(255,255,255,.38);
+    --lg-text-shadow: 0 1px 0 rgba(255,255,255,.38);
+    --lg-rim: inset 0 1px 0 rgba(255,255,255,.90), inset 0 -1px 0 rgba(80,58,36,.14);
+    --lg-shadow: 0 1px 2px rgba(70,48,26,.10), 0 12px 30px rgba(70,48,26,.15), 0 2px 6px rgba(70,48,26,.07);
+    --lg-shadow-panel: 0 2px 4px rgba(70,48,26,.08), 0 26px 64px rgba(70,48,26,.22), 0 6px 18px rgba(70,48,26,.10);
+    --lg-edge-hi: rgba(255,255,255,.90);
+    --lg-edge-lo: rgba(80,58,36,.14);
+    --lg-edge-dim: rgba(255,255,255,.26);
+    --lg-blur: 14px;
+    --lg-sat: 1.32;
+    --lg-bright: 1.04;
+    --lg-contrast: .98;
+    --lg-sheen: rgba(255,255,255,.32);
     --lg-accent-fill: linear-gradient(155deg, rgba(244,162,114,.90), rgba(209,101,58,.84));
     --lg-accent-fill-hover: linear-gradient(155deg, rgba(249,173,126,.96), rgba(219,109,63,.92));
     --lg-accent-border: rgba(255,221,203,.82);
@@ -1173,18 +1189,24 @@ body.has-sel .sel-sheet {
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --lg-fill: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,0) 46%),
-                 linear-gradient(156deg, rgba(62,57,51,.68), rgba(40,37,33,.46) 52%, rgba(54,50,45,.60));
-      --lg-fill-hover: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0) 46%),
-                       linear-gradient(156deg, rgba(74,68,61,.78), rgba(52,48,43,.58) 52%, rgba(66,61,55,.70));
-      --lg-border: rgba(255,255,255,.24);
+      --lg-radial: radial-gradient(125% 95% at 18% 0%, rgba(255,255,255,.15), rgba(255,255,255,0) 58%);
+      --lg-gloss: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.04));
+      --lg-fill: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(46,42,38,.62), rgba(28,26,24,.48));
+      --lg-fill-hover: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(54,49,44,.74), rgba(36,33,30,.60));
+      --lg-fill-deep: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(44,40,36,.70), rgba(25,23,21,.58));
+      --lg-border: rgba(255,255,255,.26);
       --lg-ink: #F6F1E9;
       --lg-ink-soft: #E0D8CC;
-      --lg-text-shadow: 0 1px 2px rgba(0,0,0,.28);
-      --lg-rim: inset 0 1px .5px rgba(255,255,255,.22), inset 0 -1px 2px rgba(0,0,0,.24);
-      --lg-shadow: 0 2px 6px rgba(0,0,0,.22), 0 16px 36px rgba(0,0,0,.36);
-      --lg-sat: 1.45;
-      --lg-bright: 1.06;
+      --lg-text-shadow: 0 1px 2px rgba(0,0,0,.35);
+      --lg-rim: inset 0 1px 0 rgba(255,255,255,.48), inset 0 -1px 0 rgba(0,0,0,.42);
+      --lg-shadow: 0 1px 2px rgba(0,0,0,.28), 0 14px 34px rgba(0,0,0,.36), 0 2px 7px rgba(0,0,0,.22);
+      --lg-shadow-panel: 0 2px 5px rgba(0,0,0,.30), 0 28px 70px rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.34);
+      --lg-edge-hi: rgba(255,255,255,.48);
+      --lg-edge-lo: rgba(0,0,0,.42);
+      --lg-edge-dim: rgba(255,255,255,.10);
+      --lg-sat: 1.30;
+      --lg-bright: .88;
+      --lg-contrast: 1.04;
       --lg-sheen: rgba(255,255,255,.14);
       --lg-accent-fill: linear-gradient(155deg, rgba(228,124,76,.86), rgba(176,72,35,.78));
       --lg-accent-fill-hover: linear-gradient(155deg, rgba(237,136,88,.94), rgba(189,82,43,.86));
@@ -1195,18 +1217,24 @@ body.has-sel .sel-sheet {
     }
   }
   :root[data-theme="dark"] {
-      --lg-fill: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,0) 46%),
-                 linear-gradient(156deg, rgba(62,57,51,.68), rgba(40,37,33,.46) 52%, rgba(54,50,45,.60));
-      --lg-fill-hover: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0) 46%),
-                       linear-gradient(156deg, rgba(74,68,61,.78), rgba(52,48,43,.58) 52%, rgba(66,61,55,.70));
-      --lg-border: rgba(255,255,255,.24);
+      --lg-radial: radial-gradient(125% 95% at 18% 0%, rgba(255,255,255,.15), rgba(255,255,255,0) 58%);
+      --lg-gloss: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.04));
+      --lg-fill: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(46,42,38,.62), rgba(28,26,24,.48));
+      --lg-fill-hover: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(54,49,44,.74), rgba(36,33,30,.60));
+      --lg-fill-deep: var(--lg-radial), var(--lg-gloss), linear-gradient(180deg, rgba(44,40,36,.70), rgba(25,23,21,.58));
+      --lg-border: rgba(255,255,255,.26);
       --lg-ink: #F6F1E9;
       --lg-ink-soft: #E0D8CC;
-      --lg-text-shadow: 0 1px 2px rgba(0,0,0,.28);
-      --lg-rim: inset 0 1px .5px rgba(255,255,255,.22), inset 0 -1px 2px rgba(0,0,0,.24);
-      --lg-shadow: 0 2px 6px rgba(0,0,0,.22), 0 16px 36px rgba(0,0,0,.36);
-      --lg-sat: 1.45;
-      --lg-bright: 1.06;
+      --lg-text-shadow: 0 1px 2px rgba(0,0,0,.35);
+      --lg-rim: inset 0 1px 0 rgba(255,255,255,.48), inset 0 -1px 0 rgba(0,0,0,.42);
+      --lg-shadow: 0 1px 2px rgba(0,0,0,.28), 0 14px 34px rgba(0,0,0,.36), 0 2px 7px rgba(0,0,0,.22);
+      --lg-shadow-panel: 0 2px 5px rgba(0,0,0,.30), 0 28px 70px rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.34);
+      --lg-edge-hi: rgba(255,255,255,.48);
+      --lg-edge-lo: rgba(0,0,0,.42);
+      --lg-edge-dim: rgba(255,255,255,.10);
+      --lg-sat: 1.30;
+      --lg-bright: .88;
+      --lg-contrast: 1.04;
       --lg-sheen: rgba(255,255,255,.14);
       --lg-accent-fill: linear-gradient(155deg, rgba(228,124,76,.86), rgba(176,72,35,.78));
       --lg-accent-fill-hover: linear-gradient(155deg, rgba(237,136,88,.94), rgba(189,82,43,.86));
@@ -1216,11 +1244,11 @@ body.has-sel .sel-sheet {
       --lg-accent-shadow: 0 8px 20px rgba(0,0,0,.30), inset 0 1px .5px rgba(255,221,196,.38), inset 0 -1px 1.5px rgba(0,0,0,.26);
   }
   /* 较大的玻璃可以多模糊一点；小控件保持轻薄 */
-  .morecard { --lg-blur: 16px; }
-  .sel-sheet { --lg-blur: 12px; }
+  .morecard, .sheet-panel { --lg-blur: 18px; }
+  .sel-sheet { --lg-blur: 14px; }
   .pill-group, .sheet-close, .switch, .sel-top { --lg-blur: 8px; }
   /* 自定义属性会继承：大玻璃里的小按钮要显式收回到更轻的模糊 */
-  .more-item, .sel-act, .sel-cancel { --lg-blur: 10px; }
+  .more-item, .sel-act, .sel-cancel, .lb-btn, .lb-orig { --lg-blur: 8px; }
 }
 
 /* ---------- 统一液态玻璃控件层（app.js 给控件加 .lg）----------
@@ -1233,12 +1261,38 @@ body.has-sel .sel-sheet {
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-shadow), var(--lg-rim);
   text-shadow: var(--lg-text-shadow);
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) contrast(var(--lg-contrast, 1));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) contrast(var(--lg-contrast, 1));
 }
 html.lens-ok .lg[data-lens] {
-  -webkit-backdrop-filter: var(--lg-lens) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
-  backdrop-filter: var(--lg-lens) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  -webkit-backdrop-filter: var(--lg-lens) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) contrast(var(--lg-contrast, 1));
+  backdrop-filter: var(--lg-lens) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) contrast(var(--lg-contrast, 1));
+}
+/* 面板式玻璃用更深的暖色底与面板阴影，保证字号较小的设置项仍有足够对比度 */
+.morecard.lg, .sel-sheet.lg, .sheet-panel.lg {
+  background: var(--lg-fill-deep);
+  box-shadow: var(--lg-shadow-panel, var(--lg-shadow)), var(--lg-rim);
+}
+/* 这些控件原本没有定位上下文；镜面环是 ::after，必须相对自己定位 */
+.more-item, .sheet-close, .lb-orig, .sel-cancel, .sel-act { position: relative; }
+/* 沿左上/右下两个对角亮的 1px 镜面高光描边（同博客 liquid::after）。
+   用 content-box 遮罩只留边圈；::before 留给扫光，::after 用于这层描边。
+   switch 的 ::after 是滑块，必须排除。 */
+.lg:not(.switch)::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from 135deg at 50% 50%,
+    var(--lg-edge-dim, rgba(255,255,255,.26)) 0deg, transparent 70deg, transparent 170deg,
+    var(--lg-edge-hi, rgba(255,255,255,.88)) 180deg, transparent 250deg, transparent 350deg,
+    var(--lg-edge-dim, rgba(255,255,255,.26)) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 /* 开关轨道不加可见描边，保留 48×28 的精确滑块位移 */
 .lg.switch { border: 0; }
