@@ -41,11 +41,16 @@
     prev:  I('<path d="M14.5 5.5 8 12l6.5 6.5"/>'),
     next:  I('<path d="M9.5 5.5 16 12l-6.5 6.5"/>'),
     live:  I('<path d="M8.2 5.6v12.8L19 12z"/>'),
-    jump:  I('<path d="M8 16l8-8M9 8h7v7"/>')
+    jump:  I('<path d="M8 16l8-8M9 8h7v7"/>'),
+    more:  I('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'),
+    pick:  I('<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.2 2.6 2.6 4.9-5.1"/>'),
+    info:  I('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.3M12 7.9h.01"/>'),
+    download: I('<path d="M12 4v11m0 0 4.2-4.2M12 15 7.8 10.8M5 19.5h14"/>'),
+    share: I('<path d="M12 15V4.5m0 0L8 8.5m4-4 4 4M5 13.5V19h14v-5.5"/>')
   };
 
   const BLOG_URL = "https://chimven.github.io/";
-  const state = { data: null, cell: 100, feedw: 1040, homePhotos: [] };
+  const state = { data: null, cell: 100, feedw: 1040, homePhotos: [], albumPhotos: [], colPhotos: [] };
 
   /* ---------- 数据加载：内联 <script id="album-data"> 优先，fetch 三次重试兜底 ---------- */
   function parseData(text) {
@@ -226,17 +231,17 @@
   /* ---------- 全局框架：FAB / 抽屉 / 设置面板 / 灯箱 / 转场遮罩 ---------- */
   function fabClass(icon, pos) {
     if (pos === "left") return icon === "menu" ? "fab-menu" : icon === "back" ? "fab-back" : "fab-home";
-    return "fab-settings";
+    return icon === "more" ? "fab-more" : "fab-settings";
   }
   function buildChrome() {
     const page = document.body.dataset.page;
     const fabs = [];
     if (page === "home") {
-      fabs.push(["menu", "集合与相册", "left"], ["gear", "设置", "right"]);
+      fabs.push(["menu", "集合与相册", "left"], ["gear", "设置", "right"], ["more", "更多", "right"]);
     } else if (page === "collection") {
-      fabs.push(["home", "返回首页", "left"], ["gear", "设置", "right"]);
+      fabs.push(["home", "返回首页", "left"], ["gear", "设置", "right"], ["more", "更多", "right"]);
     } else if (page === "album") {
-      fabs.push(["gear", "设置", "right"]);
+      fabs.push(["gear", "设置", "right"], ["more", "更多", "right"]);
     } else if (page === "err") {
       fabs.push(["home", "返回首页", "left"]);
     }
@@ -252,6 +257,7 @@
       const act = btn.dataset.act;
       if (act === "menu") toggleDrawer(true);
       else if (act === "gear") toggleSheet(true);
+      else if (act === "more") toggleMore();
       else if (act === "home") go("index.html");
     });
 
@@ -321,6 +327,10 @@
       '</div>';
     document.body.appendChild(sheet);
     initSettings();
+
+    // 「更多」方形毛玻璃卡片 + 多选模式（选择 → 底部小窗：下载 / 分享）
+    initMore();
+    initSelect();
 
     // 灯箱（全站单例，页面无关）
     LB.mount();
@@ -456,6 +466,7 @@
   function toggleDrawer(show) {
     const d = $("#drawer"), bd = $(".drawer-bd");
     if (!d) return;
+    if (show) toggleMore(false);
     d.classList.toggle("show", show);
     bd.classList.toggle("show", show);
     document.documentElement.classList.toggle("overlay-open", show);
@@ -463,10 +474,338 @@
   function toggleSheet(show) {
     const s = $("#sheet");
     if (!s) return;
+    if (show) toggleMore(false);
     if (show) { s.classList.add("show"); s.classList.remove("expanded"); syncSettingsUI(); }
     else { s.classList.remove("show"); s.classList.remove("expanded"); }
     document.documentElement.classList.toggle("overlay-open", show);
   }
+
+  /* ---------- 「更多」方形玻璃卡片 ---------- */
+  function toggleMore(show) {
+    const c = $("#moreCard");
+    if (!c) return;
+    const want = show === undefined ? !c.classList.contains("show") : Boolean(show);
+    c.classList.toggle("show", want);
+    const b = $(".fab-more");
+    if (b) b.setAttribute("aria-expanded", want ? "true" : "false");
+  }
+
+  function initMore() {
+    const box = document.createElement("div");
+    box.className = "morecard";
+    box.id = "moreCard";
+    box.setAttribute("role", "menu");
+    box.setAttribute("aria-label", "更多");
+    box.innerHTML =
+      '<button class="more-item" type="button" role="menuitem" data-more="select">' + ICONS.pick + '<span>选择</span></button>' +
+      '<button class="more-item" type="button" role="menuitem" data-more="update">' + ICONS.info + '<span>更新信息</span></button>';
+    document.body.appendChild(box);
+    const btn = $(".fab-more");
+    if (btn) {
+      btn.setAttribute("aria-haspopup", "menu");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", "moreCard");
+    }
+    box.addEventListener("click", (e) => {
+      const it = e.target.closest("[data-more]");
+      if (!it) return;
+      toggleMore(false);
+      if (it.dataset.more === "select") enterSelect();
+      else if (it.dataset.more === "update") toast("更新信息 · 稍后开放");
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!box.classList.contains("show")) return;
+      if (e.target.closest("#moreCard") || e.target.closest(".fab-more")) return;
+      toggleMore(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && box.classList.contains("show")) toggleMore(false);
+    });
+  }
+
+  /* ---------- 多选照片：勾选 → 底部小窗（下载 / 分享） ---------- */
+  const SEL = { on: false, keys: new Set(), prevOpen: null };
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(u8) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function selList() {
+    const page = document.body.dataset.page;
+    if (page === "home") return state.homePhotos || [];
+    if (page === "album") return state.albumPhotos || [];
+    if (page === "collection") return state.colPhotos || [];
+    return [];
+  }
+  function selKey(p) { return (p && (p.src || p.full || p.thumb)) || ""; }
+  function photoOfCell(cell) {
+    const raw = cell.dataset.gi != null ? cell.dataset.gi : cell.dataset.i;
+    const i = parseInt(raw, 10);
+    if (!(i >= 0)) return null;
+    return selList()[i] || null;
+  }
+  function selectedPhotos() {
+    return selList().filter((p) => p && SEL.keys.has(selKey(p)));
+  }
+
+  function expandForSelect() {
+    const groups = $("#colGroups");
+    if (!groups) return;
+    SEL.prevOpen = Array.from(groups.querySelectorAll(".grp.open"));
+    groups.querySelectorAll(".grp").forEach((g) => g.classList.add("open"));
+  }
+  function restoreAfterSelect() {
+    const groups = $("#colGroups");
+    if (groups && SEL.prevOpen) {
+      groups.querySelectorAll(".grp").forEach((g) => g.classList.remove("open"));
+      SEL.prevOpen.forEach((g) => g.classList.add("open"));
+    }
+    SEL.prevOpen = null;
+  }
+
+  function enterSelect() {
+    const page = document.body.dataset.page;
+    if (page !== "home" && page !== "album" && page !== "collection") return;
+    if (!selList().length) { toast("这里还没有照片"); return; }
+    SEL.on = true;
+    SEL.keys.clear();
+    document.body.classList.add("select-mode");
+    if (page === "collection") expandForSelect();
+    updateSelUI();
+  }
+
+  function exitSelect() {
+    if (!SEL.on) return;
+    SEL.on = false;
+    SEL.keys.clear();
+    document.body.classList.remove("select-mode", "has-sel");
+    if (SEL.prevOpen) restoreAfterSelect();
+    updateSelUI();
+  }
+
+  function togglePick(cell) {
+    const p = photoOfCell(cell);
+    const k = selKey(p);
+    if (!k) return;
+    if (SEL.keys.has(k)) SEL.keys.delete(k); else SEL.keys.add(k);
+    updateSelUI();
+  }
+
+  function updateSelUI() {
+    const n = SEL.keys.size;
+    const c = $("#selCount");
+    if (c) c.textContent = "已选 " + n + " 张";
+    document.body.classList.toggle("has-sel", SEL.on && n > 0);
+    $$("#feed .cell, #photoGrid .ph-card[data-i], .month-thumbs .cell").forEach((cell) => {
+      const p = photoOfCell(cell);
+      const on = !!(SEL.on && p && SEL.keys.has(selKey(p)));
+      cell.classList.toggle("is-sel", on);
+      if (SEL.on) cell.setAttribute("aria-pressed", on ? "true" : "false");
+      else cell.removeAttribute("aria-pressed");
+    });
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* 极简 ZIP（store 存储，不压缩）：把选中的原图打成一个包下载 */
+  function buildZip(entries) {
+    const enc = new TextEncoder();
+    const chunks = [], central = [];
+    const d = new Date();
+    const time = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >>> 1)) & 0xFFFF;
+    const date = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    let offset = 0;
+    for (const e of entries) {
+      const name = enc.encode(e.name);
+      const crc = crc32(e.data);
+      const size = e.data.length;
+      const head = new Uint8Array(30 + name.length);
+      const hv = new DataView(head.buffer);
+      hv.setUint32(0, 0x04034b50, true);
+      hv.setUint16(4, 20, true);
+      hv.setUint16(6, 0x0800, true);
+      hv.setUint16(8, 0, true);
+      hv.setUint16(10, time, true);
+      hv.setUint16(12, date, true);
+      hv.setUint32(14, crc, true);
+      hv.setUint32(18, size, true);
+      hv.setUint32(22, size, true);
+      hv.setUint16(26, name.length, true);
+      hv.setUint16(28, 0, true);
+      head.set(name, 30);
+      chunks.push(head, e.data);
+      central.push({ name, crc, size, offset });
+      offset += head.length + size;
+    }
+    let cdSize = 0;
+    for (const c of central) {
+      const h = new Uint8Array(46 + c.name.length);
+      const v = new DataView(h.buffer);
+      v.setUint32(0, 0x02014b50, true);
+      v.setUint16(4, 20, true);
+      v.setUint16(6, 20, true);
+      v.setUint16(8, 0x0800, true);
+      v.setUint16(10, 0, true);
+      v.setUint16(12, time, true);
+      v.setUint16(14, date, true);
+      v.setUint32(16, c.crc, true);
+      v.setUint32(20, c.size, true);
+      v.setUint32(24, c.size, true);
+      v.setUint16(28, c.name.length, true);
+      v.setUint32(42, c.offset, true);
+      h.set(c.name, 46);
+      chunks.push(h);
+      cdSize += h.length;
+    }
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, central.length, true);
+    ev.setUint16(10, central.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    chunks.push(end);
+    return new Blob(chunks, { type: "application/zip" });
+  }
+
+  async function downloadSelected() {
+    const list = selectedPhotos();
+    if (!list.length) return;
+    const btn = $('.sel-act[data-sel-act="download"]');
+    if (btn && btn.disabled) return;
+    const label = btn ? btn.querySelector("span") : null;
+    if (btn) { btn.disabled = true; btn.classList.add("busy"); }
+    if (label) label.textContent = "打包中…";
+    try {
+      const entries = [], names = new Set();
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        const url = p.original || p.full || p.src;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const buf = new Uint8Array(await res.arrayBuffer());
+        let base = decodeURIComponent((url.split("?")[0].split("/").pop()) || "");
+        if (!base) base = "photo-" + (i + 1);
+        let name = base, j = 1;
+        while (names.has(name)) {
+          const dot = base.lastIndexOf(".");
+          name = dot > 0 ? base.slice(0, dot) + "-" + (++j) + base.slice(dot) : base + "-" + (++j);
+        }
+        names.add(name);
+        entries.push({ name, data: buf });
+        if (label) label.textContent = "打包中 " + (i + 1) + "/" + list.length;
+      }
+      const blob = buildZip(entries);
+      const now = new Date();
+      const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "相簿照片-" + stamp + ".zip";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      toast("已把 " + entries.length + " 张照片打包为 ZIP");
+    } catch (err) {
+      console.error(err);
+      toast("打包失败，请稍后重试");
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove("busy"); }
+      if (label) label.textContent = "下载";
+    }
+  }
+
+  async function shareSelected() {
+    const list = selectedPhotos();
+    if (!list.length) return;
+    const site = (state.data && state.data.site) || {};
+    const title = site.title || document.title;
+    try {
+      if (navigator.share) {
+        let files = null;
+        try {
+          if (navigator.canShare) {
+            const arr = await Promise.all(list.map(async (p) => {
+              const url = p.full || p.src;
+              const res = await fetch(url);
+              const blob = await res.blob();
+              const raw = (p.original || url).split("/").pop() || "photo";
+              const dot = raw.lastIndexOf(".");
+              const stem = dot > 0 ? raw.slice(0, dot) : raw;
+              return new File([blob], stem + ".webp", { type: blob.type || "image/webp" });
+            }));
+            if (navigator.canShare({ files: arr })) files = arr;
+          }
+        } catch (err) { /* 文件分享不可用时退回链接分享 */ }
+        if (files && files.length) await navigator.share({ files, title });
+        else await navigator.share({ title, url: location.href });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+    try {
+      const links = list.map((p) => new URL(p.full || p.src, location.href).href).join("\n");
+      await navigator.clipboard.writeText(links);
+      toast("已复制 " + list.length + " 个照片链接");
+    } catch (err) {
+      toast("当前设备不支持分享");
+    }
+  }
+
+  function initSelect() {
+    const ui = document.createElement("div");
+    ui.id = "selUi";
+    ui.innerHTML =
+      '<div class="sel-top">' +
+        '<button class="sel-cancel" id="selCancel" type="button">取消</button>' +
+        '<span class="sel-count" id="selCount" aria-live="polite">已选 0 张</span>' +
+      '</div>' +
+      '<div class="sel-sheet" id="selSheet" role="dialog" aria-label="已选照片操作">' +
+        '<div class="sel-acts">' +
+          '<button class="sel-act" type="button" data-sel-act="download">' + ICONS.download + '<span>下载</span></button>' +
+          '<button class="sel-act" type="button" data-sel-act="share">' + ICONS.share + '<span>分享</span></button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ui);
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.id = "toast";
+    t.setAttribute("role", "status");
+    t.setAttribute("aria-live", "polite");
+    document.body.appendChild(t);
+    $("#selCancel").addEventListener("click", exitSelect);
+    ui.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sel-act]");
+      if (!b) return;
+      if (b.dataset.selAct === "download") downloadSelected();
+      else if (b.dataset.selAct === "share") shareSelected();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && SEL.on) { e.preventDefault(); exitSelect(); }
+    });
+  }
+
   function buildDrawer(data) {
     const groups = $("#drawerGroups");
     const links = $("#drawerLinks");
@@ -648,12 +987,15 @@
     };
     box.addEventListener("click", (e) => {
       const c = e.target.closest("[data-i]");
-      if (c) openAt(c);
+      if (!c) return;
+      if (SEL.on) togglePick(c); else openAt(c);
     });
     box.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       const c = e.target.closest("[data-i]");
-      if (c) { e.preventDefault(); openAt(c); }
+      if (!c) return;
+      e.preventDefault();
+      if (SEL.on) togglePick(c); else openAt(c);
     });
   }
 
@@ -760,6 +1102,7 @@
       if (grid) grid.innerHTML = "";
       return;
     }
+    state.albumPhotos = album.photos || [];
     document.title = (album.title || "相册") + " · " + (data.site.title || "Chimven 的相簿");
     if (barTitle) barTitle.textContent = album.title || "";
     if (barDate) barDate.textContent = fmtDate(album.date);
@@ -785,6 +1128,7 @@
   function renderCollection(data) {
     document.title = "集合 · " + (data.site.title || "Chimven 的相簿");
     const photos = timeline(data);
+    state.colPhotos = photos;
     // 抽屉月份缩略图链接用 #month-YYYY-MM 落到本页。只接受这个固定形状，
     // 不把任意 hash 注入选择器；目标的年/月直接以展开态渲染，避免先合上再展开。
     let targetMonth = "";
@@ -841,6 +1185,7 @@
         mt.addEventListener("click", (e) => {
           const c = e.target.closest("button.cell");
           if (!c) return;
+          if (SEL.on) { togglePick(c); return; }
           const cells = [...mt.querySelectorAll("button.cell")];
           LB.open(list, cells.indexOf(c));
         });
