@@ -19,6 +19,14 @@ const data = JSON.parse(await readFile(join(src, "photos.json"), "utf8"));
 // 更新信息单独一份小 JSON，改更新不必碰 photos.json 的照片清单。
 const updates = JSON.parse(await readFile(join(src, "updates.json"), "utf8"));
 if (!Array.isArray(updates)) throw new Error("src/updates.json 必须是数组");
+const updateDates = new Set();
+for (const u of updates) {
+  if (!u || typeof u.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(u.date)) throw new Error("src/updates.json 每条都要有 YYYY-MM-DD 的 date");
+  if (updateDates.has(u.date)) throw new Error("src/updates.json 每天只能有一条日总结：" + u.date);
+  if (typeof u.title !== "string" || !u.title.trim()) throw new Error("src/updates.json 的日总结缺少标题：" + u.date);
+  if (typeof u.text !== "string" || !u.text.trim() || /[\r\n]/.test(u.text)) throw new Error("src/updates.json 的日总结必须是一段话：" + u.date);
+  updateDates.add(u.date);
+}
 data.updates = updates;
 // 先整棵重建发布资源，避免删掉的示例照片/旧封面继续留在根目录。
 await rm(join(root, "assets"), { recursive: true, force: true });

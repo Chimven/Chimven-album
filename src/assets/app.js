@@ -707,30 +707,16 @@
         list.innerHTML = '<p class="updates-empty">暂无更新。</p>';
         return;
       }
-      // 更新日志以一天为最小单位：同一天的条目收进一个日期组，日期与「最新」只出现一次。
-      const days = [];
-      const byDay = new Map();
-      for (const u of items) {
-        const date = String(u.date || "");
-        let day = byDay.get(date);
-        if (!day) { day = { date, items: [] }; byDay.set(date, day); days.push(day); }
-        day.items.push(u);
-      }
-      list.innerHTML = days.map((day, i) =>
-        '<section class="update-day" data-date="' + esc(day.date) + '">' +
+      // 数组里每天只有一条日总结；标题下一段话写完当天全部变化。
+      list.innerHTML = items.map((u, i) =>
+        '<article class="update-item">' +
           '<div class="update-meta">' +
-            '<time class="update-date" datetime="' + esc(day.date) + '">' + esc(day.date.replace(/-/g, ".")) + "</time>" +
+            '<time class="update-date" datetime="' + esc(u.date || "") + '">' + esc(String(u.date || "").replace(/-/g, ".")) + "</time>" +
             (i === 0 ? '<span class="update-badge">最新</span>' : "") +
           "</div>" +
-          '<div class="update-entries">' +
-            day.items.map((u) =>
-              '<article class="update-item">' +
-                '<h4 class="update-title">' + esc(u.title || "") + "</h4>" +
-                (u.text ? '<p class="update-text">' + esc(u.text) + "</p>" : "") +
-              "</article>"
-            ).join("") +
-          "</div>" +
-        "</section>"
+          '<h4 class="update-title">' + esc(u.title || "") + "</h4>" +
+          (u.text ? '<p class="update-text">' + esc(u.text) + "</p>" : "") +
+        "</article>"
       ).join("");
     }
 
