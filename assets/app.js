@@ -1098,10 +1098,31 @@
   }
 
   /* ---------- 页面跳转（veil 转场，330ms 后跳） ---------- */
+  let navTimer = 0;
+  function revealPage() {
+    const veil = $("#pageVeil");
+    if (veil) veil.classList.add("hidden");
+  }
+  function openCollectionHash() {
+    if (document.body.dataset.page !== "collection") return;
+    let targetMonth = "";
+    try {
+      const hash = decodeURIComponent(location.hash.slice(1));
+      if (/^month-\d{4}-\d{2}$/.test(hash)) targetMonth = hash;
+    } catch (e) { return; }
+    if (!targetMonth) return;
+    const target = document.getElementById(targetMonth);
+    if (!target) return;
+    for (let el = target; el && el !== document.body; el = el.parentElement) {
+      if (el.classList.contains("grp")) el.classList.add("open");
+    }
+    requestAnimationFrame(() => target.scrollIntoView({ block: "start", behavior: "auto" }));
+  }
   function go(href) {
     const veil = $("#pageVeil");
     if (veil) veil.classList.remove("hidden");
-    setTimeout(() => { location.href = href; }, 330);
+    clearTimeout(navTimer);
+    navTimer = setTimeout(() => { navTimer = 0; location.href = href; }, 330);
   }
   function initTransitions() {
     document.addEventListener("click", (e) => {
@@ -1112,6 +1133,13 @@
       if (!href || href.charAt(0) === "#") return;
       if (/^(https?:|mailto:|tel:)/i.test(href)) return;
       if (!/\.html?(\?|#|$)/i.test(href)) return;
+      let dest;
+      try { dest = new URL(a.href, location.href); } catch (err) { return; }
+      // 同页锚点只改 hash：不走遮罩，否则不会触发 pageshow，veil 会永远盖住页面。
+      if (dest.origin === location.origin && dest.pathname === location.pathname && dest.search === location.search && dest.hash) {
+        if (dest.hash === location.hash) { e.preventDefault(); openCollectionHash(); }
+        return;
+      }
       e.preventDefault();
       go(href);
     });
@@ -1121,6 +1149,11 @@
       if (!veil) return;
       veil.classList.remove("hidden");
       requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add("hidden")));
+    });
+    window.addEventListener("hashchange", () => { revealPage(); openCollectionHash(); });
+    window.addEventListener("popstate", revealPage);
+    window.addEventListener("pagehide", () => {
+      if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
     });
   }
 
@@ -1422,8 +1455,7 @@
         });
       });
       if (targetMonth) {
-        const target = document.getElementById(targetMonth);
-        if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start", behavior: "auto" }));
+        openCollectionHash();
       }
     }
 
