@@ -1097,8 +1097,7 @@
     links.innerHTML = more.map((l) => '<a href="' + esc(l.url) + '">' + esc(l.label) + "</a>").join("");
   }
 
-  /* ---------- 页面跳转（veil 转场，330ms 后跳） ---------- */
-  let navTimer = 0;
+  /* ---------- 页面跳转（veil 转场 + 即时导航） ---------- */
   function revealPage() {
     const veil = $("#pageVeil");
     if (veil) veil.classList.add("hidden");
@@ -1121,8 +1120,8 @@
   function go(href) {
     const veil = $("#pageVeil");
     if (veil) veil.classList.remove("hidden");
-    clearTimeout(navTimer);
-    navTimer = setTimeout(() => { navTimer = 0; location.href = href; }, 330);
+    // 立即导航，让浏览器历史记录与点击同步建立；否则转场期间按返回会越过当前页回到首页。
+    location.href = href;
   }
   function initTransitions() {
     document.addEventListener("click", (e) => {
@@ -1152,9 +1151,6 @@
     });
     window.addEventListener("hashchange", () => { revealPage(); openCollectionHash(); });
     window.addEventListener("popstate", revealPage);
-    window.addEventListener("pagehide", () => {
-      if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
-    });
   }
 
   /* ---------- 照片时间线：全站照片按 EXIF 拍摄时刻新→旧 ---------- */
