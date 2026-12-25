@@ -679,13 +679,13 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
   transform: none; box-shadow: 14px 0 48px rgba(60,45,30,.18); visibility: visible;
   transition: transform .42s cubic-bezier(.32,.72,0,1), box-shadow .42s, visibility 0s 0s;
 }
-/* 滚动放在内层：原生条从内缩后的边开始，不会切到外层的 26px 圆角。
-   内边距 + inset 合计仍为原布局的 30/24/40/24，内容宽度不变。 */
+/* 滚动放在内层：内层铺满抽屉，滚动条仍紧贴最右边；外层负责 26px 圆角裁切，
+   把滚动条超出圆角的部分收进去。内容边距恢复为原来的 30/24/40/24。 */
 .drawer-scroll {
-  position: absolute; inset: 12px 12px 12px 0;
+  position: absolute; inset: 0;
   overflow-y: auto; overflow-x: hidden;
   -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  padding: calc(var(--safe-t) + 18px) 12px calc(var(--safe-b) + 28px) 24px;
+  padding: calc(var(--safe-t) + 30px) 24px calc(var(--safe-b) + 40px);
 }
 .drawer-title {
   display: inline-block;
