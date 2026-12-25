@@ -1052,34 +1052,45 @@ body.has-sel .page-scroll { padding-bottom: 124px; }
 
 /* ============ 首页顶部：全强度模糊核心 + 短渐隐边缘的高斯玻璃蒙版 ============ */
 /* 层序：main(10) < 蒙版(20，body::before) < 标题(30) < 悬浮按钮(70)。
-   --veil-core 与参考图绿框底边对齐，整段保持 100% 模糊；
-   只在核心下方追加短渐隐，避免过渡带过长。 */
+   --veil-core 与参考图绿框内缘对齐，整段保持 100% 模糊；
+   核心下方用平滑曲线收尾（短于旧版，且完整停在首行照片上方），
+   避免短而急的线性渐隐在边界处形成一条可见的明暗断层。 */
 body[data-page="home"]::before {
-  --veil-core: calc(clamp(96px, 14vh, 140px) + clamp(28px, 5vw, 84px) * 1.22 + clamp(40px, 7.5vh, 76px));
-  --veil-fade: clamp(18px, 2.5vh, 28px);
+  --veil-core: calc(clamp(96px, 14vh, 140px) + clamp(28px, 5vw, 84px) * 1.22 + clamp(40px, 7vh, 69px));
+  --veil-fade: clamp(32px, 5vh, 48px);
   content: "";
   position: fixed; top: 0; left: 0; right: 0;
   height: calc(var(--veil-core) + var(--veil-fade));
   z-index: 20;
   pointer-events: none;
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--bg) 68%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 52%, transparent) 55%,
-    color-mix(in srgb, var(--bg) 30%, transparent) calc(100% - var(--veil-fade)),
+    color-mix(in srgb, var(--bg) 56%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 40%, transparent) 55%,
+    color-mix(in srgb, var(--bg) 20%, transparent) calc(100% - var(--veil-fade)),
     transparent 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%) brightness(1.04);
-  backdrop-filter: blur(22px) saturate(170%) brightness(1.04);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
   -webkit-mask-image: linear-gradient(to bottom,
     #000 0,
     #000 calc(100% - var(--veil-fade)),
-    rgba(0,0,0,.6) calc(100% - var(--veil-fade) * .55),
-    rgba(0,0,0,.2) calc(100% - var(--veil-fade) * .2),
+    rgba(0,0,0,.96) calc(100% - var(--veil-fade) * .875),
+    rgba(0,0,0,.84) calc(100% - var(--veil-fade) * .75),
+    rgba(0,0,0,.68) calc(100% - var(--veil-fade) * .625),
+    rgba(0,0,0,.5) calc(100% - var(--veil-fade) * .5),
+    rgba(0,0,0,.32) calc(100% - var(--veil-fade) * .375),
+    rgba(0,0,0,.16) calc(100% - var(--veil-fade) * .25),
+    rgba(0,0,0,.04) calc(100% - var(--veil-fade) * .125),
     transparent 100%);
   mask-image: linear-gradient(to bottom,
     #000 0,
     #000 calc(100% - var(--veil-fade)),
-    rgba(0,0,0,.6) calc(100% - var(--veil-fade) * .55),
-    rgba(0,0,0,.2) calc(100% - var(--veil-fade) * .2),
+    rgba(0,0,0,.96) calc(100% - var(--veil-fade) * .875),
+    rgba(0,0,0,.84) calc(100% - var(--veil-fade) * .75),
+    rgba(0,0,0,.68) calc(100% - var(--veil-fade) * .625),
+    rgba(0,0,0,.5) calc(100% - var(--veil-fade) * .5),
+    rgba(0,0,0,.32) calc(100% - var(--veil-fade) * .375),
+    rgba(0,0,0,.16) calc(100% - var(--veil-fade) * .25),
+    rgba(0,0,0,.04) calc(100% - var(--veil-fade) * .125),
     transparent 100%);
   opacity: 0;
   transition: opacity .55s ease;
