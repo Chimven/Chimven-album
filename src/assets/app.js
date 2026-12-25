@@ -203,25 +203,30 @@
     // 手势：上滑展开；长卡顶部下滑先收为短卡片，短卡片再下滑则关闭
     let ty = null;
     sheet.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 1) ty = e.touches[0].clientY;
+      ty = null;
+      // 只认从标题栏起手的单指拖动：内容区里的按钮、滑杆与滚动都不能改变卡片状态。
+      if (e.touches.length !== 1) return;
+      if (!e.target.closest("#sheetBar") || e.target.closest("#btnCloseSheet")) return;
+      ty = e.touches[0].clientY;
     }, { passive: true });
     sheet.addEventListener("touchend", (e) => {
       if (ty === null) return;
       const dy = e.changedTouches[0].clientY - ty;
+      ty = null;
       if (dy < -42) sheet.classList.add("expanded");
       else if (dy > 42) {
         if (sheet.classList.contains("expanded") && scroll.scrollTop <= 2) sheet.classList.remove("expanded");
         else if (!sheet.classList.contains("expanded")) toggleSheet(false);
       }
-      ty = null;
     }, { passive: true });
+    sheet.addEventListener("touchcancel", () => { ty = null; }, { passive: true });
 
     // 滚轮：下滚看更多（展开）、上滚收起；内容区可滚时优先滚内容，到边界才切换卡片状态
     let wheelLock = 0;
     sheet.addEventListener("wheel", (e) => {
       const now = Date.now();
       const expanded = sheet.classList.contains("expanded");
-      const inScroll = expanded && scroll.contains(e.target);
+      const inScroll = scroll.contains(e.target) && getComputedStyle(scroll).overflowY === "auto";
       const canScrollDown = inScroll && scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 1;
       const canScrollUp = inScroll && scroll.scrollTop > 1;
       if (e.deltaY > 0) {
@@ -1451,7 +1456,7 @@
     /* 选择状态要锁定封面/列表切换：在列表顶部上滚或上滑时，只允许正常滚动，
        不能把标题居中并隐藏照片。退出选择后两块手势处理自动恢复。 */
     const selecting = () => SEL.on || document.body.classList.contains("select-mode");
-    let lockUntil = 0, tY = 0;
+    let lockUntil = 0, tY = null;
     function toList() {
       if (selecting() || !isCover() || Date.now() < lockUntil) return;
       document.body.classList.remove("snap-back");
@@ -1480,13 +1485,19 @@
         toCover();
       }
     }, { passive: false });
-    sc.addEventListener("touchstart", (e) => { if (!selecting()) tY = e.touches[0].clientY; }, { passive: true });
+    sc.addEventListener("touchstart", (e) => {
+      tY = null;
+      if (selecting() || document.documentElement.classList.contains("overlay-open")) return;
+      tY = e.touches[0].clientY;
+    }, { passive: true });
     sc.addEventListener("touchend", (e) => {
-      if (selecting()) return;
+      if (tY === null || selecting() || document.documentElement.classList.contains("overlay-open")) { tY = null; return; }
       const dy = e.changedTouches[0].clientY - tY;
+      tY = null;
       if (isCover()) { if (dy < -40) toList(); }
       else if (sc.scrollTop <= 0 && dy > 40) toCover();
     }, { passive: true });
+    sc.addEventListener("touchcancel", () => { tY = null; }, { passive: true });
   }
 
   /* 位移测量：封面（头像+标题）整组在视口内水平、竖直居中，列表标题对齐第一张照片左缘。
