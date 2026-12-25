@@ -1049,36 +1049,3 @@ body.has-sel .page-scroll { padding-bottom: 124px; }
 @media (prefers-reduced-motion: reduce) {
   .morecard, .sel-top, .sel-sheet, .toast { transition: none; }
 }
-
-/* ============ 首页顶部：照片上方、标题/按钮下方的高斯玻璃蒙版 ============ */
-/* 层序：main(10) < 本蒙版(20，body::before) < 标题(30) < 悬浮按钮(70)。
-   高度 = 标题顶 + 标题行高 + 过渡留白，刚好覆盖截图中的顶部区域；
-   遮罩让下边缘渐弱，并在左右两端轻微淡出，避免硬边。 */
-body[data-page="home"]::before {
-  content: "";
-  position: fixed; top: 0; left: 0; right: 0;
-  height: calc(clamp(96px, 14vh, 140px) + clamp(28px, 5vw, 84px) * 1.22 + clamp(40px, 7vh, 58px));
-  z-index: 20;
-  pointer-events: none;
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--bg) 68%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 54%, transparent) 50%,
-    color-mix(in srgb, var(--bg) 22%, transparent) 80%,
-    transparent 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%) brightness(1.04);
-  backdrop-filter: blur(22px) saturate(170%) brightness(1.04);
-  -webkit-mask-image:
-    linear-gradient(to bottom, #000 0%, #000 60%, rgba(0,0,0,.78) 77%, rgba(0,0,0,.36) 90%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to bottom, #000 0%, #000 60%, rgba(0,0,0,.78) 77%, rgba(0,0,0,.36) 90%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
-  mask-composite: intersect;
-  opacity: 0;
-  transition: opacity .55s ease;
-}
-body[data-page="home"].view-list::before { opacity: 1; }
-body[data-page="home"].snap-back::before { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { body[data-page="home"]::before { transition: none; } }
-body.motion-off[data-page="home"]::before { transition-duration: .01ms !important; }
