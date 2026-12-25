@@ -233,6 +233,161 @@
     if (pos === "left") return icon === "menu" ? "fab-menu" : icon === "back" ? "fab-back" : "fab-home";
     return icon === "more" ? "fab-more" : "fab-settings";
   }
+  /* ============ 全站液态玻璃控件层 ============
+     给控件加 .lg（CSS 里的材质类），再在 Chromium 中为每块玻璃生成
+     独立的圆角矩形 SDF 位移贴图（url(#lgLensN) 背景滤镜）：
+     中心保持原样，贴近边缘的一圈向内采样，形成克制的凸透镜折射。
+     blur 放在 url() 之后，否则折射会被先抹平。
+     非 Chromium 只保留 CSS 磨砂 + 半透明玻璃底。 */
+  const LG_SELECTOR = ".fab, .morecard, .more-item, .sheet-close, .pill-group, .switch, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
+
+  function initLiquidGlass() {
+    function tag(root) {
+      if (!root || root.nodeType !== 1) return;
+      if (root.matches(LG_SELECTOR)) root.classList.add("lg");
+      root.querySelectorAll(LG_SELECTOR).forEach((el) => el.classList.add("lg"));
+    }
+    tag(document.documentElement);
+
+    let ensure = null;
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        tag(n);
+        if (ensure) ensure(n);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+
+    try {
+      const uad = navigator.userAgentData;
+      const chromium = !!window.chrome ||
+        !!(uad && Array.isArray(uad.brands) && uad.brands.some((b) => /Chromium/i.test(b.brand)));
+      if (!chromium || !CSS.supports("backdrop-filter", "url(#liquidLens)")) return;
+
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
+      svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;overflow:hidden";
+      document.body.appendChild(svg);
+
+      const specs = new Map();
+      let seq = 0, pending = 0;
+      const queued = new Set();
+
+      function roundRectSdf(px, py, w, h, rr) {
+        const dx = Math.abs(px - w / 2) - (w / 2 - rr);
+        const dy = Math.abs(py - h / 2) - (h / 2 - rr);
+        return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - rr;
+      }
+
+      /* R/G 通道编码位移：0.5=不动；边缘向中心采样＝凸透镜放大。 */
+      function lensMap(w, h, rr, edge, shift) {
+        const S = 2, cw = Math.ceil(w * S), ch = Math.ceil(h * S);
+        const cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        const g = cv.getContext("2d"), im = g.createImageData(cw, ch);
+        for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+          const px = (x + .5) / S, py = (y + .5) / S;
+          let ox = 0, oy = 0;
+          const inside = -roundRectSdf(px, py, w, h, rr);
+          if (inside < edge) {
+            const t = Math.max(0, inside / edge), f = (1 - t) * (1 - t) * (1 - t * .35);
+            const e = .5;
+            const gx = (roundRectSdf(px + e, py, w, h, rr) - roundRectSdf(px - e, py, w, h, rr)) / (2 * e);
+            const gy = (roundRectSdf(px, py + e, w, h, rr) - roundRectSdf(px, py - e, w, h, rr)) / (2 * e);
+            const gl = Math.hypot(gx, gy) || 1;
+            ox = -gx / gl * f * shift; oy = -gy / gl * f * shift;
+          }
+          const i = (y * cw + x) * 4;
+          im.data[i] = Math.round(127.5 + ox / (2 * shift) * 255);
+          im.data[i + 1] = Math.round(127.5 + oy / (2 * shift) * 255);
+          im.data[i + 2] = 128; im.data[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+        return cv.toDataURL("image/png");
+      }
+
+      function drawLens(sp) {
+        const w = sp.el.offsetWidth, h = sp.el.offsetHeight;
+        if (!w || !h || (w === sp.w && h === sp.h)) return;
+        sp.w = w; sp.h = h;
+        const rr = parseFloat(getComputedStyle(sp.el).borderTopLeftRadius) || 0;
+        const rad = Math.min(rr, w / 2, h / 2);
+        /* 边缘带随控件短边自适应：小胶囊只留一圈薄折射，避免把文字拉花。 */
+        const edge = Math.min(18, Math.max(5, Math.min(w, h) * .30), w / 2, h / 2);
+        const shift = Math.max(1.2, edge * .32);
+        sp.shift = shift;
+        sp.filter.setAttribute("width", String(w));
+        sp.filter.setAttribute("height", String(h));
+        sp.mapEl.setAttribute("width", String(w));
+        sp.mapEl.setAttribute("height", String(h));
+        sp.disp.setAttribute("scale", String(shift * 2));
+        const url = lensMap(w, h, rad, edge, shift);
+        sp.mapEl.setAttribute("href", url);
+        sp.mapEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+      }
+
+      function flush() {
+        pending = 0;
+        for (const el of queued) { const sp = specs.get(el); if (sp) drawLens(sp); }
+        queued.clear();
+      }
+      const schedule = (el) => {
+        queued.add(el);
+        if (!pending) pending = requestAnimationFrame(flush);
+      };
+      const ro = window.ResizeObserver ? new ResizeObserver((entries) => {
+        for (const e of entries) schedule(e.target);
+      }) : null;
+
+      function add(el) {
+        if (specs.has(el)) return;
+        const sp = { el, id: "lgLens" + (++seq), w: 0, h: 0, shift: 4 };
+        const f = document.createElementNS(NS, "filter");
+        f.setAttribute("id", sp.id);
+        f.setAttribute("x", "0"); f.setAttribute("y", "0");
+        f.setAttribute("width", "1"); f.setAttribute("height", "1");
+        f.setAttribute("filterUnits", "userSpaceOnUse");
+        f.setAttribute("color-interpolation-filters", "sRGB");
+        const im = document.createElementNS(NS, "feImage");
+        im.setAttribute("x", "0"); im.setAttribute("y", "0");
+        im.setAttribute("width", "1"); im.setAttribute("height", "1");
+        im.setAttribute("preserveAspectRatio", "none"); im.setAttribute("result", "map");
+        const dm = document.createElementNS(NS, "feDisplacementMap");
+        dm.setAttribute("in", "SourceGraphic"); dm.setAttribute("in2", "map");
+        dm.setAttribute("scale", "8");
+        dm.setAttribute("xChannelSelector", "R"); dm.setAttribute("yChannelSelector", "G");
+        f.appendChild(im); f.appendChild(dm); svg.appendChild(f);
+        sp.filter = f; sp.mapEl = im; sp.disp = dm;
+        specs.set(el, sp);
+        el.dataset.lens = "1";
+        el.style.setProperty("--lg-lens", "url(#" + sp.id + ")");
+        if (ro) ro.observe(el);
+        drawLens(sp);
+      }
+
+      ensure = (root) => {
+        if (!root || root.nodeType !== 1) return;
+        if (root.matches(LG_SELECTOR)) add(root);
+        root.querySelectorAll(LG_SELECTOR).forEach(add);
+      };
+      ensure(document.documentElement);
+      document.documentElement.classList.add("lens-ok");
+
+      if (!ro) {
+        let pendingResize = 0;
+        window.addEventListener("resize", () => {
+          if (pendingResize) return;
+          pendingResize = requestAnimationFrame(() => {
+            pendingResize = 0;
+            for (const sp of specs.values()) drawLens(sp);
+          });
+        });
+      }
+    } catch (e) { /* 折射不可用：保留纯磨砂 / 奶油兜底 */ }
+  }
+
   function buildChrome() {
     const page = document.body.dataset.page;
     const fabs = [];
@@ -335,6 +490,9 @@
 
     // 灯箱（全站单例，页面无关）
     LB.mount();
+
+    // 全站控件统一液态玻璃：给按钮加 .lg，并为每块玻璃生成圆角折射贴图
+    initLiquidGlass();
 
     // 页面转场遮罩（初始不透明，boot 完成后淡出）
     const veil = document.createElement("div");
@@ -847,115 +1005,6 @@
   }
 
   function initSelect() {
-    /* 液态玻璃折射透镜（仅 Chromium）：每块玻璃按自己的圆角矩形画 SDF 位移贴图。
-       中心保持原样，靠边一圈向内采样，形成凸透镜弯折并显出玻璃厚度。
-       backdrop-filter 里不能先 blur 再 url()——那会把折射抹平成普通毛玻璃。
-       视口缩放或「已选 N 张」变宽时，用 ResizeObserver 重画贴图。 */
-    function liquidLens() {
-      try {
-        const uad = navigator.userAgentData;
-        const chromium = !!window.chrome ||
-          !!(uad && Array.isArray(uad.brands) && uad.brands.some((b) => /Chromium/i.test(b.brand)));
-        if (!chromium || !CSS.supports("backdrop-filter", "url(#liquidLens)")) return;
-
-        const NS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(NS, "svg");
-        svg.setAttribute("aria-hidden", "true");
-        svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
-        svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;overflow:hidden";
-        document.body.appendChild(svg);
-
-        const specs = [
-          { sel: ".sel-sheet", id: "selLensSheet", edge: 22, shift: 15 },
-          { sel: ".sel-top", id: "selLensTop", edge: 14, shift: 8 },
-          { sel: '.sel-act[data-sel-act="download"]', id: "selLensDl", edge: 15, shift: 9 },
-          { sel: '.sel-act[data-sel-act="share"]', id: "selLensShare", edge: 15, shift: 9 }
-        ].map((s) => ({ ...s, el: $(s.sel) })).filter((s) => s.el);
-
-        function roundRectSdf(px, py, w, h, rr) {
-          const dx = Math.abs(px - w / 2) - (w / 2 - rr);
-          const dy = Math.abs(py - h / 2) - (h / 2 - rr);
-          return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - rr;
-        }
-
-        /* 画 R/G 通道编码的位移贴图：0.5 表示不动；边缘向中心采样＝凸透镜放大。 */
-        function lensMap(w, h, rr, edge, shift) {
-          const S = 2, cw = Math.ceil(w * S), ch = Math.ceil(h * S);
-          const cv = document.createElement("canvas");
-          cv.width = cw; cv.height = ch;
-          const g = cv.getContext("2d"), im = g.createImageData(cw, ch);
-          for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-            const px = (x + .5) / S, py = (y + .5) / S;
-            let ox = 0, oy = 0;
-            const inside = -roundRectSdf(px, py, w, h, rr);
-            if (inside < edge) {
-              const t = Math.max(0, inside / edge), f = (1 - t) * (1 - t);
-              const e = .5;
-              const gx = (roundRectSdf(px + e, py, w, h, rr) - roundRectSdf(px - e, py, w, h, rr)) / (2 * e);
-              const gy = (roundRectSdf(px, py + e, w, h, rr) - roundRectSdf(px, py - e, w, h, rr)) / (2 * e);
-              const gl = Math.hypot(gx, gy) || 1;
-              ox = -gx / gl * f * shift; oy = -gy / gl * f * shift;
-            }
-            const i = (y * cw + x) * 4;
-            im.data[i] = Math.round(127.5 + ox / (2 * shift) * 255);
-            im.data[i + 1] = Math.round(127.5 + oy / (2 * shift) * 255);
-            im.data[i + 2] = 128; im.data[i + 3] = 255;
-          }
-          g.putImageData(im, 0, 0);
-          return cv.toDataURL("image/png");
-        }
-
-        for (const sp of specs) {
-          const f = document.createElementNS(NS, "filter");
-          f.setAttribute("id", sp.id);
-          f.setAttribute("x", "0"); f.setAttribute("y", "0");
-          f.setAttribute("width", "1"); f.setAttribute("height", "1");
-          f.setAttribute("filterUnits", "userSpaceOnUse");
-          f.setAttribute("color-interpolation-filters", "sRGB");
-          const im = document.createElementNS(NS, "feImage");
-          im.setAttribute("x", "0"); im.setAttribute("y", "0");
-          im.setAttribute("width", "1"); im.setAttribute("height", "1");
-          im.setAttribute("preserveAspectRatio", "none"); im.setAttribute("result", "map");
-          const dm = document.createElementNS(NS, "feDisplacementMap");
-          dm.setAttribute("in", "SourceGraphic"); dm.setAttribute("in2", "map");
-          dm.setAttribute("scale", String(sp.shift * 2));
-          dm.setAttribute("xChannelSelector", "R"); dm.setAttribute("yChannelSelector", "G");
-          f.appendChild(im); f.appendChild(dm); svg.appendChild(f);
-          sp.filter = f; sp.mapEl = im; sp.disp = dm; sp.w = 0; sp.h = 0;
-        }
-
-        function drawLens(sp) {
-          const w = sp.el.offsetWidth, h = sp.el.offsetHeight;
-          if (!w || !h || (w === sp.w && h === sp.h)) return;
-          sp.w = w; sp.h = h;
-          const rr = parseFloat(getComputedStyle(sp.el).borderTopLeftRadius) || 0;
-          const rad = Math.min(rr, w / 2, h / 2);
-          sp.filter.setAttribute("width", String(w));
-          sp.filter.setAttribute("height", String(h));
-          sp.mapEl.setAttribute("width", String(w));
-          sp.mapEl.setAttribute("height", String(h));
-          sp.disp.setAttribute("scale", String(sp.shift * 2));
-          const url = lensMap(w, h, rad, sp.edge, sp.shift);
-          sp.mapEl.setAttribute("href", url);
-          sp.mapEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
-        }
-
-        const redrawAll = () => { for (const sp of specs) drawLens(sp); };
-        redrawAll();
-        document.documentElement.classList.add("lens-ok");
-
-        if (window.ResizeObserver) {
-          let pending = 0;
-          const ro = new ResizeObserver(() => {
-            if (pending) return;
-            pending = requestAnimationFrame(() => { pending = 0; redrawAll(); });
-          });
-          for (const sp of specs) ro.observe(sp.el);
-        } else {
-          window.addEventListener("resize", rafThrottle(redrawAll));
-        }
-      } catch (e) { /* 透镜不可用：保持纯磨砂兜底 */ }
-    }
     const ui = document.createElement("div");
     ui.id = "selUi";
     ui.innerHTML =
@@ -970,7 +1019,6 @@
         '</div>' +
       '</div>';
     document.body.appendChild(ui);
-    liquidLens();
     const t = document.createElement("div");
     t.className = "toast";
     t.id = "toast";
