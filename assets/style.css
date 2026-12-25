@@ -773,8 +773,9 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
   --accent: var(--sheet-accent);
   --line-soft: var(--sheet-line);
   background: var(--sheet-glass);
-  backdrop-filter: blur(18px) saturate(140%) brightness(var(--sheet-bright));
-  -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(var(--sheet-bright));
+  /* 设置 / 更新面板只做普通高斯模糊，不挂 SVG 折射贴图，省电省算力。 */
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--sheet-brd);
   box-shadow: 0 18px 50px rgba(84,64,42,.16);
   transform: translateY(105%);                    /* 初始藏在屏幕下方 */
@@ -859,6 +860,7 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
 .switch {
   width: 48px; height: 28px; border-radius: 999px; position: relative; flex: none;
   background: rgba(127,127,127,.16);
+  border: 0; padding: 0; appearance: none; -webkit-appearance: none;
   transition: background .25s; cursor: pointer;
 }
 .switch::after {
@@ -1244,9 +1246,9 @@ body.has-sel .sel-sheet {
       --lg-accent-shadow: 0 8px 20px rgba(0,0,0,.30), inset 0 1px .5px rgba(255,221,196,.38), inset 0 -1px 1.5px rgba(0,0,0,.26);
   }
   /* 较大的玻璃可以多模糊一点；小控件保持轻薄 */
-  .morecard, .sheet-panel { --lg-blur: 18px; }
+  .morecard { --lg-blur: 18px; }
   .sel-sheet { --lg-blur: 14px; }
-  .pill-group, .sheet-close, .switch, .sel-top { --lg-blur: 8px; }
+  .sel-top { --lg-blur: 8px; }
   /* 自定义属性会继承：大玻璃里的小按钮要显式收回到更轻的模糊 */
   .more-item, .sel-act, .sel-cancel, .lb-btn, .lb-orig { --lg-blur: 8px; }
 }
@@ -1269,16 +1271,15 @@ html.lens-ok .lg[data-lens] {
   backdrop-filter: var(--lg-lens) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) contrast(var(--lg-contrast, 1));
 }
 /* 面板式玻璃用更深的暖色底与面板阴影，保证字号较小的设置项仍有足够对比度 */
-.morecard.lg, .sel-sheet.lg, .sheet-panel.lg {
+.morecard.lg, .sel-sheet.lg {
   background: var(--lg-fill-deep);
   box-shadow: var(--lg-shadow-panel, var(--lg-shadow)), var(--lg-rim);
 }
 /* 这些控件原本没有定位上下文；镜面环是 ::after，必须相对自己定位 */
-.more-item, .sheet-close, .lb-orig, .sel-cancel, .sel-act { position: relative; }
+.more-item, .lb-orig, .sel-cancel, .sel-act { position: relative; }
 /* 沿左上/右下两个对角亮的 1px 镜面高光描边（同博客 liquid::after）。
-   用 content-box 遮罩只留边圈；::before 留给扫光，::after 用于这层描边。
-   switch 的 ::after 是滑块，必须排除。 */
-.lg:not(.switch)::after {
+   用 content-box 遮罩只留边圈；::before 留给扫光，::after 用于这层描边。 */
+.lg::after {
   content: "";
   position: absolute; inset: 0;
   border-radius: inherit;
@@ -1294,9 +1295,6 @@ html.lens-ok .lg[data-lens] {
   pointer-events: none;
   z-index: 2;
 }
-/* 开关轨道不加可见描边，保留 48×28 的精确滑块位移 */
-.lg.switch { border: 0; }
-
 /* 胶囊提示 */
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--safe-b) + 26px); z-index: 130;

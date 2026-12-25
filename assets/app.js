@@ -239,7 +239,8 @@
      中心保持原样，贴近边缘的一圈向内采样，形成克制的凸透镜折射。
      blur 放在 url() 之后，否则折射会被先抹平。
      非 Chromium 只保留 CSS 磨砂 + 半透明玻璃底。 */
-  const LG_SELECTOR = ".fab, .morecard, .more-item, .sheet-panel, .sheet-close, .pill-group, .switch, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
+  /* 设置 / 更新面板及其中控件保持普通高斯模糊：不注入 SVG 位移滤镜，少占 GPU。 */
+  const LG_SELECTOR = ".fab, .morecard, .more-item, .lb-btn, .lb-orig, .sel-cancel, .sel-act, .sel-top, .sel-sheet";
 
   function initLiquidGlass() {
     function tag(root) {
@@ -316,9 +317,9 @@
         const rad = Math.min(rr, w / 2, h / 2);
         /* 与博客同一套透镜手感：
            普通玻璃 = 软边贴图 .085 的强度（位移 ≈ 短边 4.25%）；
-           面板 = 更宽的 12% 边缘带 + 长边 3% 的位移（设置面板/多选小窗）。
+           面板 = 更宽的 12% 边缘带 + 长边 3% 的位移（更多卡片/多选小窗）。
            圆角矩形 SDF 仍按本元素真实圆角取样，比复用超椭圆贴图更贴合。 */
-        const panel = sp.el.matches(".morecard, .sel-sheet, .sheet-panel");
+        const panel = sp.el.matches(".morecard, .sel-sheet");
         const edge = panel
           ? Math.min(64, Math.max(5, Math.min(w, h) * .12), w / 2, h / 2)
           : Math.min(14, Math.max(3, Math.min(w, h) * .18), w / 2, h / 2);
@@ -763,7 +764,7 @@
   }
 
   /* ---------- 多选照片：勾选 → 底部小窗（下载 / 分享） ---------- */
-  const SEL = { on: false, keys: new Set(), prevOpen: null };
+  const SEL = { on: false, keys: new Set(), prevOpen: null, busy: false };
   const CRC_TABLE = (() => {
     const t = new Uint32Array(256);
     for (let i = 0; i < 256; i++) {
@@ -926,68 +927,157 @@
     return new Blob(chunks, { type: "application/zip" });
   }
 
+  async function fetchWithTimeout(url, responseType, timeoutMs = 60000, outerSignal) {
+    for (let attempt = 0; ; attempt++) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), timeoutMs);
+      const onOuterAbort = () => ctl.abort();
+      if (outerSignal) {
+        if (outerSignal.aborted) ctl.abort();
+        else outerSignal.addEventListener("abort", onOuterAbort, { once: true });
+      }
+      try {
+        const res = await fetch(url, { signal: ctl.signal });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return responseType === "blob" ? await res.blob() : new Uint8Array(await res.arrayBuffer());
+      } catch (err) {
+        if (!err || err.name === "AbortError" || attempt > 0) throw err;
+      } finally {
+        clearTimeout(timer);
+        if (outerSignal) outerSignal.removeEventListener("abort", onOuterAbort);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+
+  function setSelActionsBusy(busy) {
+    SEL.busy = !!busy;
+    $$(".sel-act").forEach((b) => { b.disabled = SEL.busy; });
+  }
+
+  function uniqueZipNames(list) {
+    const names = new Set();
+    return list.map((p, i) => {
+      const url = p.original || p.full || p.src;
+      let base = "";
+      try { base = decodeURIComponent((url.split("?")[0].split("/").pop()) || ""); } catch (err) { base = ""; }
+      if (!base) base = "photo-" + (i + 1);
+      let name = base, j = 1;
+      while (names.has(name)) {
+        const dot = base.lastIndexOf(".");
+        name = dot > 0 ? base.slice(0, dot) + "-" + (++j) + base.slice(dot) : base + "-" + (++j);
+      }
+      names.add(name);
+      return name;
+    });
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (err) { /* 权限被拒时走下面的复制兜底 */ }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  /* 文件分享只在手机/平板上走系统面板；桌面浏览器直接复制链接，避免系统分享窗口卡住。 */
+  function canNativeShare() {
+    if (typeof navigator.share !== "function") return false;
+    const ua = navigator.userAgent || "";
+    const ipad = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+    return /Android|iPhone|iPad|iPod/i.test(ua) || ipad;
+  }
+
   async function downloadSelected() {
+    if (SEL.busy) return;
     const list = selectedPhotos();
     if (!list.length) return;
     const btn = $('.sel-act[data-sel-act="download"]');
-    if (btn && btn.disabled) return;
     const label = btn ? btn.querySelector("span") : null;
-    if (btn) { btn.disabled = true; btn.classList.add("busy"); }
+    const names = uniqueZipNames(list);
+    const entries = new Array(list.length);
+    let next = 0, done = 0, firstErr = null;
+    const runCtl = new AbortController();
+    setSelActionsBusy(true);
     if (label) label.textContent = "打包中…";
     try {
-      const entries = [], names = new Set();
-      for (let i = 0; i < list.length; i++) {
-        const p = list[i];
-        const url = p.original || p.full || p.src;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const buf = new Uint8Array(await res.arrayBuffer());
-        let base = decodeURIComponent((url.split("?")[0].split("/").pop()) || "");
-        if (!base) base = "photo-" + (i + 1);
-        let name = base, j = 1;
-        while (names.has(name)) {
-          const dot = base.lastIndexOf(".");
-          name = dot > 0 ? base.slice(0, dot) + "-" + (++j) + base.slice(dot) : base + "-" + (++j);
+      const loadNext = async () => {
+        while (next < list.length) {
+          const i = next++;
+          const p = list[i];
+          const url = p.original || p.full || p.src;
+          try {
+            const data = await fetchWithTimeout(url, "bytes", 60000, runCtl.signal);
+            entries[i] = { name: names[i], data };
+          } catch (err) {
+            if (!firstErr) firstErr = err;
+            runCtl.abort();
+            throw err;
+          }
+          done++;
+          if (label) label.textContent = "打包中 " + done + "/" + list.length;
         }
-        names.add(name);
-        entries.push({ name, data: buf });
-        if (label) label.textContent = "打包中 " + (i + 1) + "/" + list.length;
-      }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, list.length) }, loadNext));
+      if (label) label.textContent = "正在压缩…";
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
       const blob = buildZip(entries);
       const now = new Date();
       const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
+      const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = objectUrl;
       a.download = "相簿照片-" + stamp + ".zip";
       a.style.display = "none";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
       toast("已把 " + entries.length + " 张照片打包为 ZIP");
     } catch (err) {
-      console.error(err);
-      toast("打包失败，请稍后重试");
+      const cause = firstErr || err;
+      console.error(cause);
+      toast(cause && cause.name === "AbortError" ? "照片下载超时，请重试" : "打包失败，请稍后重试");
     } finally {
-      if (btn) { btn.disabled = false; btn.classList.remove("busy"); }
       if (label) label.textContent = "下载";
+      setSelActionsBusy(false);
     }
   }
 
   async function shareSelected() {
+    if (SEL.busy) return;
     const list = selectedPhotos();
     if (!list.length) return;
     const site = (state.data && state.data.site) || {};
     const title = site.title || document.title;
+    const btn = $('.sel-act[data-sel-act="share"]');
+    const label = btn ? btn.querySelector("span") : null;
+    setSelActionsBusy(true);
+    if (label) label.textContent = "准备中…";
     try {
-      if (navigator.share) {
-        let files = null;
+      if (canNativeShare()) {
         try {
-          if (navigator.canShare) {
+          let files = null;
+          if (typeof navigator.canShare === "function") {
             const arr = await Promise.all(list.map(async (p) => {
               const url = p.full || p.src;
-              const res = await fetch(url);
-              const blob = await res.blob();
+              const blob = await fetchWithTimeout(url, "blob", 60000);
               const raw = (p.original || url).split("/").pop() || "photo";
               const dot = raw.lastIndexOf(".");
               const stem = dot > 0 ? raw.slice(0, dot) : raw;
@@ -995,20 +1085,25 @@
             }));
             if (navigator.canShare({ files: arr })) files = arr;
           }
-        } catch (err) { /* 文件分享不可用时退回链接分享 */ }
-        if (files && files.length) await navigator.share({ files, title });
-        else await navigator.share({ title, url: location.href });
-        return;
+          if (files && files.length) await navigator.share({ files, title });
+          else await navigator.share({ title, url: location.href });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          console.warn("原生分享不可用，改为复制链接", err);
+        }
       }
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-    }
-    try {
+      if (label) label.textContent = "复制中…";
       const links = list.map((p) => new URL(p.full || p.src, location.href).href).join("\n");
-      await navigator.clipboard.writeText(links);
+      const copied = await copyText(links);
+      if (!copied) throw new Error("clipboard unavailable");
       toast("已复制 " + list.length + " 个照片链接");
     } catch (err) {
-      toast("当前设备不支持分享");
+      console.error(err);
+      toast("分享失败，请稍后重试");
+    } finally {
+      if (label) label.textContent = "分享";
+      setSelActionsBusy(false);
     }
   }
 
