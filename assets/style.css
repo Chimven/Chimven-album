@@ -244,18 +244,18 @@ svg:not([width]) { max-width: 24px; max-height: 24px; }
   :root:not([data-theme="light"]) { --sb-thumb: rgba(224,138,102,.34); }
 }
 /* Firefox：标准属性细条（包 .ff，避免 Chromium 补画箭头） */
-.ff .page-scroll, .ff .sheet-scroll, .ff .drawer {
+.ff .page-scroll, .ff .sheet-scroll, .ff .drawer-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--sb-thumb) transparent;
 }
 /* Chromium/Safari：自绘细条，无箭头 */
-.page-scroll::-webkit-scrollbar, .sheet-scroll::-webkit-scrollbar, .drawer::-webkit-scrollbar { width: 6px; height: 6px; }
-.page-scroll::-webkit-scrollbar-track, .sheet-scroll::-webkit-scrollbar-track, .drawer::-webkit-scrollbar-track { background: transparent; }
-.page-scroll::-webkit-scrollbar-thumb, .sheet-scroll::-webkit-scrollbar-thumb, .drawer::-webkit-scrollbar-thumb {
+.page-scroll::-webkit-scrollbar, .sheet-scroll::-webkit-scrollbar, .drawer-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.page-scroll::-webkit-scrollbar-track, .sheet-scroll::-webkit-scrollbar-track, .drawer-scroll::-webkit-scrollbar-track { background: transparent; }
+.page-scroll::-webkit-scrollbar-thumb, .sheet-scroll::-webkit-scrollbar-thumb, .drawer-scroll::-webkit-scrollbar-thumb {
   background: var(--sb-thumb); border-radius: 3px;
 }
-.page-scroll::-webkit-scrollbar-button, .sheet-scroll::-webkit-scrollbar-button, .drawer::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-.page-scroll::-webkit-scrollbar-corner, .sheet-scroll::-webkit-scrollbar-corner, .drawer::-webkit-scrollbar-corner { background: transparent; }
+.page-scroll::-webkit-scrollbar-button, .sheet-scroll::-webkit-scrollbar-button, .drawer-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.page-scroll::-webkit-scrollbar-corner, .sheet-scroll::-webkit-scrollbar-corner, .drawer-scroll::-webkit-scrollbar-corner { background: transparent; }
 
 /* 封面态 / 弹层打开：锁定页面滚动 */
 body.view-cover .page-scroll { overflow: hidden; }
@@ -672,12 +672,20 @@ body[data-page="album"] main { padding-top: calc(var(--safe-t) + 96px); }
   transform: translateX(-102%);
   visibility: hidden;
   transition: transform .42s cubic-bezier(.32,.72,0,1), box-shadow .42s, visibility 0s .42s;
-  overflow-y: auto; -webkit-overflow-scrolling: touch;
-  padding: calc(var(--safe-t) + 30px) 24px calc(var(--safe-b) + 40px);
+  overflow: hidden;
+  padding: 0;
 }
 .drawer.show {
   transform: none; box-shadow: 14px 0 48px rgba(60,45,30,.18); visibility: visible;
   transition: transform .42s cubic-bezier(.32,.72,0,1), box-shadow .42s, visibility 0s 0s;
+}
+/* 滚动放在内层：原生条从内缩后的边开始，不会切到外层的 26px 圆角。
+   内边距 + inset 合计仍为原布局的 30/24/40/24，内容宽度不变。 */
+.drawer-scroll {
+  position: absolute; inset: 12px 12px 12px 0;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: calc(var(--safe-t) + 18px) 12px calc(var(--safe-b) + 28px) 24px;
 }
 .drawer-title {
   display: inline-block;

@@ -433,9 +433,11 @@
     drawer.className = "drawer";
     drawer.id = "drawer";
     drawer.innerHTML =
+      '<div class="drawer-scroll">' +
       '<a class="drawer-title" id="drawerTitle" href="index.html">Chimven 的相簿</a>' +
       '<section class="drawer-sec"><h4>相册</h4><div id="drawerGroups"></div></section>' +
-      '<section class="drawer-sec"><h4>更多</h4><div id="drawerLinks"></div></section>';
+      '<section class="drawer-sec"><h4>更多</h4><div id="drawerLinks"></div></section>' +
+      '</div>';
     document.body.appendChild(drawer);
     bd.addEventListener("click", () => toggleDrawer(false));
 
