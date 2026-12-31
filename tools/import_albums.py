@@ -13,7 +13,7 @@ import json
 import re
 import shutil
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -35,6 +35,7 @@ SLUGS = {
     "茅家埠": "maojiadang",
     "来自 zczzzzz": "from-zczzzzz",
     "AppleWallpaper": "apple-wallpaper",
+    "清河坊": "qinghefang",
 }
 # 为各相册手动挑选的封面原片（文件名匹配不区分扩展名大小写）；居中裁成 1:1。
 COVER_FILES = {
@@ -43,6 +44,7 @@ COVER_FILES = {
     "茅家埠": "IMG_0327.HEIC",
     "来自 zczzzzz": "FullSizeRender.HEIC",
     "AppleWallpaper": "230804_Tess_Demo-IsleofSkye_CC_i203555.JPG",
+    "清河坊": "微信图片_20261231122801_79_54.jpg",
 }
 # 集合页专辑名右侧的可选外链按钮（按相册目录名配置，写入 photos.json 的 link 字段）。
 ALBUM_LINKS = {
@@ -84,12 +86,23 @@ def _normalize_offset(raw: str | None) -> str:
 
 
 def read_taken_at(path: Path):
-    """返回 (本地日期, 带时区拍摄时间字符串, 本地时间排序键)。缺失则报错，不回退 mtime。"""
+    """返回 (本地日期, 带时区拍摄时间字符串, 本地时间排序键)。
+
+    优先读 EXIF；微信导出的图片常丢失 EXIF，此时只接受文件名中内嵌的
+    「微信图片_YYYYMMDDHHMMSS_…」时间戳（按北京时间），仍不回退 mtime。
+    """
     with Image.open(path) as im:
         exif = im.getexif()
         dt_raw = _exif_value(exif, "DateTimeOriginal") or _exif_value(exif, "DateTimeDigitized") or _exif_value(exif, "DateTime")
         if not dt_raw:
-            raise ValueError(f"{path}: 没有 EXIF 拍摄时间（DateTimeOriginal），请先补齐原片 EXIF，不能用文件修改时间代替")
+            name_match = re.match(r"^微信图片_(\d{14})(?:_|$)", path.stem)
+            if not name_match:
+                raise ValueError(f"{path}: 没有 EXIF 拍摄时间（DateTimeOriginal），文件名中也没有微信导出时间戳，不能用文件修改时间代替")
+            try:
+                local = datetime.strptime(name_match.group(1), "%Y%m%d%H%M%S").replace(tzinfo=timezone(timedelta(hours=8)))
+            except ValueError as exc:
+                raise ValueError(f"{path}: 微信文件名中的时间戳 {name_match.group(1)!r} 无效") from exc
+            return local.strftime("%Y-%m-%d"), local.isoformat(timespec="seconds"), local.replace(tzinfo=None)
         try:
             local = datetime.strptime(str(dt_raw).strip(), "%Y:%m:%d %H:%M:%S")
         except ValueError as exc:
@@ -220,7 +233,9 @@ def main() -> int:
         raise SystemExit(f"不是有效的站点源目录（缺 photos.json）：{site}")
     data = json.loads((site / "photos.json").read_text(encoding="utf-8"))
     data["albums"] = import_albums(source, site)
-    (site / "photos.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (site / "photos.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     print("已写入 src/photos.json。下一步：node tools/build.mjs")
     return 0
 

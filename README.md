@@ -44,9 +44,9 @@ album/
    node tools/build.mjs
    ```
 
-导入脚本只从 EXIF 读取拍摄时间：`DateTimeOriginal` 优先，带 `OffsetTimeOriginal` 时区；没有 EXIF 拍摄时间会直接报错，不回退文件修改时间。它按拍摄时刻新→旧排序照片与相册、原样复制原片和同名实况视频、清空 caption，并为 `COVER_FILES` 指定的原片做居中 1:1 裁剪，输出 `src/assets/covers/<slug>.webp`（1600×1600）。导入会重建 `src/assets/photos/` 与 `src/assets/covers/`，所以不要在脚本管理的这两个目录里手工留文件。运行时会打印实况配对数；构建日志和清单里的实况数量也应一致。`ALBUM_LINKS` 会写入 `src/photos.json` 的 `link` 字段；构建后集合页在对应专辑标题右侧渲染新标签页打开的外链按钮，不配置则不显示。
+导入脚本优先从 EXIF 读取拍摄时间：`DateTimeOriginal` 优先，带 `OffsetTimeOriginal` 时区；没有 EXIF 时，仅对文件名符合「微信图片_YYYYMMDDHHMMSS_…」的微信导出图片采用文件名中的时间戳（固定北京时间），其他文件仍会报错，不回退文件修改时间。它按拍摄时刻新→旧排序照片与相册、原样复制原片和同名实况视频、清空 caption，并为 `COVER_FILES` 指定的原片做居中 1:1 裁剪，输出 `src/assets/covers/<slug>.webp`（1600×1600）。导入会重建 `src/assets/photos/` 与 `src/assets/covers/`，所以不要在脚本管理的这两个目录里手工留文件。运行时会打印实况配对数；构建日志和清单里的实况数量也应一致。`ALBUM_LINKS` 会写入 `src/photos.json` 的 `link` 字段；构建后集合页在对应专辑标题右侧渲染新标签页打开的外链按钮，不配置则不显示。
 
-**本批实况现状**：目前「照片专辑」共 5 册 17 张（校园 3 / 茅家埠 4 / 苏州_HOME 2 / 来自 zczzzzz 2 / AppleWallpaper 6），全部为单帧。同目录及整个项目都没有同名 MOV/MP4，HEIC 内也没有内嵌视频轨，因此现在不会出现「实况照片」按钮，这属于源文件缺失而不是页面隐藏。补放同名配对视频后重新运行上面两条命令即可；没有视频时不会伪造实况或显示空按钮。
+**本批实况现状**：目前「照片专辑」共 6 册 22 张（清河坊 5 / 校园 3 / 茅家埠 4 / 苏州_HOME 2 / 来自 zczzzzz 2 / AppleWallpaper 6），全部为单帧。同目录及整个项目都没有同名 MOV/MP4，源图内也没有内嵌视频轨或 Android Motion Photo 信息（清河坊这 5 张是微信导出的纯 JPEG：文件以 FFD9 结束，没有内嵌 MP4 或动态 XMP），因此现在不会出现「实况照片」按钮，这属于源文件缺少动态片段而不是页面隐藏。补放同名配对视频或带动态片段的原片后重新运行上面两条命令即可；没有视频时不会伪造实况或显示空按钮。
 
 ## 构建与预览
 
