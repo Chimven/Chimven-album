@@ -27,7 +27,7 @@ album/
 - `site.greetings` 封面问候语数组（每 7 秒轮换，至少两条才会转）
 - `site.links` `[{label, url}]`：抽屉「更多」链接 + 集合页底部「前往博客」卡片（找 label 含「博客」的条目）
 - `albums[]` 相册数组，按拍摄时刻倒序展示：
-  - `slug` 地址栏参数（album.html?slug=…）｜`title` 标题｜`date` YYYY-MM-DD｜`takenAt` 带时区的拍摄时刻
+  - `slug` 地址栏参数（album.html?slug=…）｜`title` 标题｜`date` YYYY-MM-DD｜`takenAt` 带时区的拍摄时刻（只知日期时可为 YYYY-MM-DD）
   - `cover` 封面图（可空）｜`desc` 相册页导语（可空）
   - `photos[]` `{src, caption, date, takenAt, original}`；照片文件放 `src/assets/photos/<slug>/`，`src` 与 `original` 都写相对 `src/` 的原片路径，caption 留空则不显示额外文字
   - 实况照片不需要额外字段：与照片同名的 MOV/MP4、Android 内嵌 Motion Photo 或 `.livp` 包会被编译器自动识别并附加实况信息（编译清单里的 `live.video` / `live.poster`）
@@ -36,7 +36,7 @@ album/
 ### 从「照片专辑」导入新批次
 
 1. 把原片按相册放进项目根目录的 `照片专辑/<相册名>/`。实况照片的原片与配对视频放在同一文件夹、保持同名（例如 `IMG_0001.HEIC` + `IMG_0001.MOV`）。
-2. 新相册名先在 `tools/import_albums.py` 的 `SLUGS` 里配置地址栏 slug；需要指定某一相册的封面原片时更新 `COVER_FILES`；如需在集合页的专辑名右侧显示站外「访问博客」按钮，可在同一文件的 `ALBUM_LINKS` 里按相册目录名配置 `{"label": "访问博客", "url": "https://…/"}`（可选）。
+2. 新相册名先在 `tools/import_albums.py` 的 `SLUGS` 里配置地址栏 slug；需要指定某一相册的封面原片时更新 `COVER_FILES`；如需在集合页的专辑名右侧显示站外「访问博客」按钮，可在同一文件的 `ALBUM_LINKS` 里按相册目录名配置 `{"label": "访问博客", "url": "https://…/"}`（可选）。如果相册里的原片没有 EXIF 拍摄时间（例如微信导出），还要在同一文件的 `ALBUM_DATES` 里按相册目录名填写实际拍摄日期（YYYY-MM-DD），不要用上传时间推断。
 3. 运行导入，再构建：
 
    ```powershell
@@ -44,7 +44,7 @@ album/
    node tools/build.mjs
    ```
 
-导入脚本优先从 EXIF 读取拍摄时间：`DateTimeOriginal` 优先，带 `OffsetTimeOriginal` 时区；没有 EXIF 时，仅对文件名符合「微信图片_YYYYMMDDHHMMSS_…」的微信导出图片采用文件名中的时间戳（固定北京时间），其他文件仍会报错，不回退文件修改时间。它按拍摄时刻新→旧排序照片与相册、原样复制原片和同名实况视频、清空 caption，并为 `COVER_FILES` 指定的原片做居中 1:1 裁剪，输出 `src/assets/covers/<slug>.webp`（1600×1600）。导入会重建 `src/assets/photos/` 与 `src/assets/covers/`，所以不要在脚本管理的这两个目录里手工留文件。运行时会打印实况配对数；构建日志和清单里的实况数量也应一致。`ALBUM_LINKS` 会写入 `src/photos.json` 的 `link` 字段；构建后集合页在对应专辑标题右侧渲染新标签页打开的外链按钮，不配置则不显示。
+导入脚本只从 EXIF 读取拍摄时间：`DateTimeOriginal` 优先，带 `OffsetTimeOriginal` 时区。它不会把文件名中的时间或文件修改时间当作拍摄时间：缺少 EXIF 时，必须由 `ALBUM_DATES` 为该相册声明实际拍摄日期；此时照片的 `date` 与 `takenAt` 只记录日期（YYYY-MM-DD），不伪造时分。微信导出文件名中的时间实际是上传/导出时刻，只用来在同一相册内保持导出顺序。没有 EXIF 且未声明日期的相册会直接报错。脚本总体上按拍摄时刻新→旧排序照片与相册（同一手动日期的照片保持导出顺序）、原样复制原片和同名实况视频、清空 caption，并为 `COVER_FILES` 指定的原片做居中 1:1 裁剪，输出 `src/assets/covers/<slug>.webp`（1600×1600）。导入会重建 `src/assets/photos/` 与 `src/assets/covers/`，所以不要在脚本管理的这两个目录里手工留文件。运行时会打印实况配对数；构建日志和清单里的实况数量也应一致。`ALBUM_LINKS` 会写入 `src/photos.json` 的 `link` 字段；构建后集合页在对应专辑标题右侧渲染新标签页打开的外链按钮，不配置则不显示。
 
 **本批实况现状**：目前「照片专辑」共 6 册 22 张（清河坊 5 / 校园 3 / 茅家埠 4 / 苏州_HOME 2 / 来自 zczzzzz 2 / AppleWallpaper 6），全部为单帧。同目录及整个项目都没有同名 MOV/MP4，源图内也没有内嵌视频轨或 Android Motion Photo 信息（清河坊这 5 张是微信导出的纯 JPEG：文件以 FFD9 结束，没有内嵌 MP4 或动态 XMP），因此现在不会出现「实况照片」按钮，这属于源文件缺少动态片段而不是页面隐藏。补放同名配对视频或带动态片段的原片后重新运行上面两条命令即可；没有视频时不会伪造实况或显示空按钮。
 

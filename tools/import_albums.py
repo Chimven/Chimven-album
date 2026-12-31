@@ -2,8 +2,9 @@
 """把「照片专辑」里的原片导入相簿源目录，并生成 src/photos.json。
 
 - 原片与同名 MOV/MP4 原样复制到 src/assets/photos/<slug>/，供构建器转码、实况识别和原图下载。
-- 拍摄时间只读取 EXIF DateTimeOriginal（带 OffsetTimeOriginal），不依赖文件修改时间。
-- 每张照片按拍摄时间新 → 旧排序；相册按其中最新一张的拍摄时间排序。
+- 拍摄时间只读取 EXIF DateTimeOriginal（带 OffsetTimeOriginal），不依赖文件名或文件修改时间。
+- 没有 EXIF 的相册必须在 ALBUM_DATES 中声明实际拍摄日期；微信文件名中的导出时刻只用于同册稳定排序。
+- 每张照片按拍摄时间新 → 旧排序（仅知日期时同日内按导出顺序）；相册按其中最新一张的拍摄时间排序。
 - 按文件顶部的 COVER_FILES 从指定原片居中裁出 1:1 封面。
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ import json
 import re
 import shutil
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
 try:
@@ -50,6 +51,15 @@ COVER_FILES = {
 ALBUM_LINKS = {
     "来自 zczzzzz": {"label": "访问博客", "url": "https://zczzzzz0113.github.io/"},
 }
+# 缺少 EXIF 拍摄时间的相册需在这里手动声明实际拍摄日期（YYYY-MM-DD）。
+# 微信文件名里的时间只是上传/导出时刻：仅用于同一相册内的稳定排序，不写入拍摄日期。
+ALBUM_DATES = {
+    "清河坊": "2026-12-30",
+}
+
+
+class MissingCaptureTime(ValueError):
+    """照片没有可用的 EXIF 拍摄时间。"""
 
 
 def _exif_value(exif, key_name):
@@ -88,21 +98,14 @@ def _normalize_offset(raw: str | None) -> str:
 def read_taken_at(path: Path):
     """返回 (本地日期, 带时区拍摄时间字符串, 本地时间排序键)。
 
-    优先读 EXIF；微信导出的图片常丢失 EXIF，此时只接受文件名中内嵌的
-    「微信图片_YYYYMMDDHHMMSS_…」时间戳（按北京时间），仍不回退 mtime。
+    只读 EXIF 拍摄时间，不把文件名中的上传/导出时刻或 mtime 当作拍摄时间。
+    缺失时抛 MissingCaptureTime，由导入流程使用 ALBUM_DATES 中的手动日期。
     """
     with Image.open(path) as im:
         exif = im.getexif()
         dt_raw = _exif_value(exif, "DateTimeOriginal") or _exif_value(exif, "DateTimeDigitized") or _exif_value(exif, "DateTime")
         if not dt_raw:
-            name_match = re.match(r"^微信图片_(\d{14})(?:_|$)", path.stem)
-            if not name_match:
-                raise ValueError(f"{path}: 没有 EXIF 拍摄时间（DateTimeOriginal），文件名中也没有微信导出时间戳，不能用文件修改时间代替")
-            try:
-                local = datetime.strptime(name_match.group(1), "%Y%m%d%H%M%S").replace(tzinfo=timezone(timedelta(hours=8)))
-            except ValueError as exc:
-                raise ValueError(f"{path}: 微信文件名中的时间戳 {name_match.group(1)!r} 无效") from exc
-            return local.strftime("%Y-%m-%d"), local.isoformat(timespec="seconds"), local.replace(tzinfo=None)
+            raise MissingCaptureTime(f"{path}: 没有 EXIF 拍摄时间（DateTimeOriginal）")
         try:
             local = datetime.strptime(str(dt_raw).strip(), "%Y:%m:%d %H:%M:%S")
         except ValueError as exc:
@@ -116,6 +119,17 @@ def read_taken_at(path: Path):
         offset = _normalize_offset(_exif_value(exif, "OffsetTimeOriginal") or _exif_value(exif, "OffsetTimeDigitized") or _exif_value(exif, "OffsetTime"))
         taken_at = local.isoformat(timespec="seconds" if not micro else "milliseconds") + offset
         return local.strftime("%Y-%m-%d"), taken_at, local
+
+
+def wechat_upload_key(path: Path):
+    """微信导出文件名内嵌的本地时刻（实际是上传/导出时间），仅供同册稳定排序。"""
+    m = re.match(r"^微信图片_(\d{14})(?:_|$)", path.stem)
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group(1), "%Y%m%d%H%M%S")
+    except ValueError:
+        return None
 
 
 def companion_for(path: Path) -> list[Path]:
@@ -171,11 +185,30 @@ def import_albums(source_dir: Path, site_dir: Path) -> list[dict]:
         sources = sorted([p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXTS], key=lambda p: p.name.lower())
         if not sources:
             raise ValueError(f"相册目录里没有找到照片：{folder}")
+        manual_date = ALBUM_DATES.get(folder.name)
+        manual_day = None
+        if manual_date:
+            try:
+                manual_day = datetime.strptime(manual_date, "%Y-%m-%d")
+            except ValueError as exc:
+                raise ValueError(f"ALBUM_DATES[{folder.name!r}] 的日期 {manual_date!r} 不是 YYYY-MM-DD") from exc
         entries = []
         for source in sources:
-            date, taken_at, local_key = read_taken_at(source)
+            try:
+                date, taken_at, capture_key = read_taken_at(source)
+                order_key = capture_key
+            except MissingCaptureTime as exc:
+                if manual_day is None:
+                    raise ValueError(
+                        f"{exc}。请在 tools/import_albums.py 的 ALBUM_DATES 中为相册「{folder.name}」声明实际拍摄日期（YYYY-MM-DD）；不要用上传时间代替"
+                    ) from exc
+                date = manual_date
+                taken_at = manual_date
+                capture_key = manual_day
+                # 同一拍摄日的顺序只借用导出顺序，时间本身不冒充拍摄时间。
+                order_key = wechat_upload_key(source) or manual_day
             rel = source.relative_to(folder).as_posix()
-            # 子目录层级一并保留，防止未来同名文件碰撞；当前三个相册都是平铺的。
+            # 子目录层级一并保留，防止未来同名文件碰撞；当前各相册都是平铺的。
             target = dest_dir / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
@@ -183,7 +216,8 @@ def import_albums(source_dir: Path, site_dir: Path) -> list[dict]:
                 shutil.copy2(companion, target.with_suffix(companion.suffix))
                 live_pairs += 1
             entries.append({
-                "sort_key": local_key,
+                "capture_key": capture_key,
+                "order_key": order_key,
                 "photo": {
                     "src": f"assets/photos/{slug}/{rel}",
                     "original": f"assets/photos/{slug}/{rel}",
@@ -192,7 +226,7 @@ def import_albums(source_dir: Path, site_dir: Path) -> list[dict]:
                     "takenAt": taken_at,
                 },
             })
-        entries.sort(key=lambda x: x["sort_key"], reverse=True)
+        entries.sort(key=lambda x: (x["capture_key"], x["order_key"]), reverse=True)
         cover_name = COVER_FILES.get(folder.name)
         cover_src = next((p for p in sources if p.name.lower() == (cover_name or "").lower()), None)
         if cover_src is None:
@@ -201,7 +235,7 @@ def import_albums(source_dir: Path, site_dir: Path) -> list[dict]:
         make_cover(cover_src, cover_path)
         latest = entries[0]
         album = {
-            "_sort_key": latest["sort_key"],
+            "_sort_key": (latest["capture_key"], latest["order_key"]),
             "slug": slug,
             "title": folder.name,
             "date": latest["photo"]["date"],
